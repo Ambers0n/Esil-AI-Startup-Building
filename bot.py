@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import time
+from html import escape as html_escape
 from collections import Counter
 from pathlib import Path
 
@@ -47,7 +48,9 @@ START_TEXT = (
     "💬 <b>подозрительное сообщение</b> (SMS, WhatsApp, Telegram) — распознаю схемы мошенников\n"
     "📎 <b>файл</b> — найду вирусные расширения, макросы, скрытые программы, опасные ссылки внутри\n"
     "🖼 <b>фото / скриншот</b> — найду QR-коды и признаки фейковых страниц\n"
-    "🎬 <b>видео</b> — проверю, что это действительно видео, и найду QR-коды и скам в кадрах\n\n"
+    "🎬 <b>видео</b> — проверю, что это действительно видео, и найду QR-коды и скам в кадрах\n"
+    "🎤 <b>голосовое</b> — распознаю речь и проверю на приёмы телефонных мошенников\n\n"
+    "❓ <b>/ask вопрос</b> — спросить ИИ-консультанта (например: «я ввёл данные карты на сайте, что делать?»)\n"
     "Отвечу за несколько секунд: 🟢 безопасно · 🟡 подозрительно · 🔴 опасно — с объяснением и советом.\n\n"
     "/help — примеры  ·  /about — как это работает"
 )
@@ -83,7 +86,8 @@ def _about_text() -> str:
         "фишинговые HTML/SVG, архивы с программами, APK.\n"
         "5️⃣ <b>Компьютерное зрение</b>: поиск QR-кодов (квишинг) на фото и в кадрах видео.\n"
         f"6️⃣ <b>LLM Claude</b> — ИИ-аналитик для скриншотов и сложных случаев: {'включён ✅' if llm.is_enabled() else 'не подключён'}.\n"
-        f"7️⃣ <b>Внешний ИИ-агент</b>: {'подключён ✅' if agent.is_enabled() else 'не подключён'}.\n\n"
+        f"7️⃣ <b>ИИ-агент</b> ({agent.backend_name() or '—'}): {'подключён ✅' if agent.is_enabled() else 'не подключён'} — "
+        "перепроверяет результат, сам вызывает проверку ссылок и текстов, смотрит скриншоты, распознаёт голосовые (Whisper).\n\n"
         f"{metrics}"
         "Модели обучены на синтетических данных. Бот не хранит ваши файлы и сообщения.\n"
         "Хакатон Esil AI: Startup Building · трек AI for IT"
@@ -118,7 +122,7 @@ def _merge_llm(v: Verdict, res: dict | None) -> None:
 
 
 async def _reply(message: Message, status: Message, v: Verdict, raw: str = "", images: list[bytes] | None = None) -> None:
-    # Внешний ИИ-агент (если задан AGENT_API_URL) — «второе мнение» поверх ML и правил.
+    # ИИ-агент (Groq или внешний AGENT_API_URL) — «второе мнение» поверх ML и правил.
     if agent.is_enabled():
         res = await agent.agent_assess(v, raw or v.target, images)
         if res:
@@ -151,7 +155,7 @@ async def cmd_about(message: Message) -> None:
 @dp.message(Command("stats"))
 async def cmd_stats(message: Message) -> None:
     up = int((time.time() - STARTED) / 60)
-    total = sum(STATS[k] for k in ("url", "text", "file", "image", "video"))
+    total = sum(STATS[k] for k in ("url", "text", "file", "image", "video", "voice"))
     await message.answer(
         f"📊 С момента запуска ({up} мин): проверок — {total}\n"
         f"🔴 опасных: {STATS['danger']} · 🟡 подозрительных: {STATS['suspicious']} · 🟢 безопасных: {STATS['safe']}"
@@ -244,6 +248,44 @@ async def on_document(message: Message) -> None:
         await check_file(message, data, name, mime, message.caption)
 
 
+@dp.message(Command("ask"))
+async def cmd_ask(message: Message) -> None:
+    question = (message.text or "").partition(" ")[2].strip()
+    if not question:
+        await message.answer("Напишите вопрос после команды, например:\n<code>/ask мне позвонили из банка и просят код из SMS</code>")
+        return
+    if not agent.is_enabled():
+        await message.answer("ИИ-консультант не подключён (нужен GROQ_API_KEY).")
+        return
+    status = await message.reply("🤖 Думаю…")
+    await message.bot.send_chat_action(message.chat.id, ChatAction.TYPING)
+    answer = await agent.agent_chat(question)
+    await status.edit_text("🤖 " + html_escape(answer or "Не удалось получить ответ, попробуйте ещё раз.")[:4000],
+                           disable_web_page_preview=True)
+
+
+@dp.message(F.voice | F.audio)
+async def on_voice(message: Message) -> None:
+    media = message.voice or message.audio
+    if not agent.is_enabled():
+        await message.reply("Распознавание голосовых пока не подключено (нужен GROQ_API_KEY).")
+        return
+    if media.file_size and media.file_size > MAX_DOWNLOAD:
+        await message.reply("⚠️ Аудио больше 20 МБ — пришлите отрывок покороче.")
+        return
+    status = await message.reply("🎤 Распознаю речь…")
+    data = await _download(message.bot, media.file_id, media.file_size) or b""
+    name = getattr(media, "file_name", None) or "voice.ogg"
+    text = await agent.transcribe(data, name)
+    if not text:
+        await status.edit_text("Не удалось распознать речь в сообщении.")
+        return
+    v = await asyncio.to_thread(analyze_text, text, True)
+    v.kind = "voice"
+    v.details["transcript"] = text
+    await _reply(message, status, v, raw=text)
+
+
 @dp.message(F.text)
 async def on_text(message: Message) -> None:
     await check_text(message, message.text)
@@ -263,6 +305,7 @@ async def main() -> None:
         BotCommand(command="start", description="Что умеет бот"),
         BotCommand(command="help", description="Примеры для проверки"),
         BotCommand(command="about", description="Как работает ИИ"),
+        BotCommand(command="ask", description="Спросить ИИ-консультанта"),
         BotCommand(command="stats", description="Статистика проверок"),
     ])
     await bot.set_my_description(
@@ -271,7 +314,8 @@ async def main() -> None:
     )
     await bot.set_my_short_description("ИИ-проверка ссылок, файлов и сообщений на фишинг 🛡")
     me = await bot.get_me()
-    log.info("Бот @%s запущен. LLM: %s", me.username, "вкл" if llm.is_enabled() else "выкл")
+    log.info("Бот @%s запущен. Claude: %s · Агент: %s", me.username, "вкл" if llm.is_enabled() else "выкл",
+             agent.backend_name() or "выкл")
     await dp.start_polling(bot)
 
 

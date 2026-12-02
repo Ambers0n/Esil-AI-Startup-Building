@@ -32,6 +32,28 @@ python bot.py
 
 Без этих ключей бот полностью работает на собственных ML-моделях и правилах.
 
+## ИИ-агент (Groq)
+
+Если в `.env` указан `GROQ_API_KEY`, у бота включается ИИ-агент:
+- **перепроверка вердикта** — LLM `openai/gpt-oss-120b` получает результат ML-моделей и сама вызывает инструменты `check_url` / `check_text` (function calling), чтобы проверить найденные ссылки и фразы;
+- **скриншоты и кадры видео** — vision-модель `qwen/qwen3.8-27b`;
+- **голосовые сообщения** — распознавание речи Whisper (`whisper-large-v3-turbo`) и проверка текста на приёмы телефонных мошенников;
+- **/ask** — ИИ-консультант: «я ввёл данные карты, что делать?».
+
+Модели меняются переменными `GROQ_MODEL`, `GROQ_VISION_MODEL`, `GROQ_STT_MODEL`. Вместо Groq можно подключить свой агент: `AGENT_API_URL` (+ `AGENT_API_KEY`), формат описан в `phishguard/agent.py`.
+
+## REST API для агентов и сервисов
+
+`POST /api/check` (`api/check.py`, работает на Vercel) — те же проверки по HTTP:
+
+```json
+{"type": "url", "value": "http://kaspl.kz/login"}
+{"type": "text", "value": "Ваша карта заблокирована..."}
+{"type": "file", "filename": "invoice.pdf.exe", "data_base64": "..."}
+```
+
+Ответ: `{"level": "danger", "score": 0.94, "reasons": [...], "details": {...}, "children": [...]}`. Если задан `CHECK_API_KEY`, нужен заголовок `Authorization: Bearer <ключ>`.
+
 ## ML-модели
 
 Модели уже обучены и лежат в `models/`. Переобучить:

@@ -8,7 +8,7 @@ from .verdict import DANGER, SAFE, SUSPICIOUS, Verdict
 
 ICON = {SAFE: "🟢", SUSPICIOUS: "🟡", DANGER: "🔴"}
 TITLE = {SAFE: "Угроз не обнаружено", SUSPICIOUS: "ПОДОЗРИТЕЛЬНО", DANGER: "ОПАСНО — вероятен фишинг"}
-KIND = {"url": "Ссылка", "text": "Сообщение", "file": "Файл", "image": "Изображение", "video": "Видео"}
+KIND = {"url": "Ссылка", "text": "Сообщение", "file": "Файл", "image": "Изображение", "video": "Видео", "voice": "Голосовое"}
 
 ADVICE = {
     DANGER: [
@@ -34,6 +34,9 @@ def _line(v: Verdict) -> str:
 def format_verdict(v: Verdict, ai_enabled: bool = False) -> str:
     lvl = v.level
     out = [f"{ICON[lvl]} <b>{TITLE[lvl]}</b>", f"Риск: <b>{v.final_score:.0%}</b>  ·  {KIND.get(v.kind, v.kind)}: <code>{escape(v.target[:80])}</code>"]
+
+    if d_tr := v.details.get("transcript"):
+        out.append(f"🎤 <i>«{escape(d_tr[:300])}{'…' if len(d_tr) > 300 else ''}»</i>")
 
     reasons = list(dict.fromkeys(v.reasons))[:8]
     if reasons:
@@ -67,7 +70,7 @@ def format_verdict(v: Verdict, ai_enabled: bool = False) -> str:
         out.append("\n<i>" + " · ".join(tech) + "</i>")
 
     if v.ai_summary:
-        out.append(f"\n🤖 <b>ИИ-аналитик (Claude):</b> {escape(v.ai_summary)}")
+        out.append(f"\n🤖 <b>ИИ-агент:</b> {escape(v.ai_summary)}")
 
     out.append("\n<b>Что делать:</b>")
     out += [f"✅ {a}" for a in ADVICE[lvl]]

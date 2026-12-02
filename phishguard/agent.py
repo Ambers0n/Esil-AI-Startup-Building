@@ -1,23 +1,27 @@
-"""Место для интеграции внешнего ИИ-агента.
+"""ИИ-агент бота.
 
-Если задана переменная AGENT_API_URL, бот после собственной проверки отправляет агенту
-материал и результаты анализа и учитывает его ответ (так же, как ответ Claude в llm.py).
+Два способа подключения (проверяются по порядку):
+1. AGENT_API_URL — свой внешний агент по HTTP (контракт ниже).
+2. GROQ_API_KEY — встроенный агент на Groq: LLM с инструментами (проверка ссылок и текстов
+   нашими анализаторами), vision-модель для скриншотов и кадров видео, Whisper для голосовых.
 
-Контракт (POST AGENT_API_URL, JSON):
-    запрос:  {"kind": "url|text|file|image|video", "input": "<ссылка/текст/имя файла>",
+Контракт внешнего агента (POST AGENT_API_URL, JSON):
+    запрос:  {"kind": "url|text|file|image|video|voice", "input": "...",
               "analysis": {...Verdict.to_dict()...}, "images_base64": ["<jpeg>", ...]}
     заголовок: Authorization: Bearer <AGENT_API_KEY>   (если ключ задан)
-    ответ:   {"score": 0..1, "verdict": "safe|suspicious|danger",
-              "reasons": ["..."], "advice": "..."}
+    ответ:   {"score": 0..1, "verdict": "safe|suspicious|danger", "reasons": ["..."], "advice": "..."}
 
 Агент может и сам вызывать проверки бота через REST API: POST /api/check (см. api/check.py).
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import json
 import logging
 import os
+import re
 
 import httpx
 
@@ -25,10 +29,60 @@ from .verdict import Verdict
 
 log = logging.getLogger(__name__)
 TIMEOUT_S = 40.0
+GROQ_URL = "https://api.groq.com/openai/v1"
+MAX_TOOL_STEPS = 4
+
+SYSTEM_PROMPT = (
+    "Ты — ИИ-агент кибербезопасности бота Anti_Stiller (PhishGuard KZ). Ты защищаешь жителей Казахстана "
+    "от фишинга и мошенничества: поддельные Kaspi/Halyk/eGov, «компенсации от государства», розыгрыши, "
+    "фейковые доставки и покупатели OLX, «мама, это мой новый номер», «безопасный счёт», инвестиционные и "
+    "криптосхемы, поддельные APK, просьбы назвать код из SMS или CVV.\n"
+    "Тебе дают материал и результат автоматического анализа (ML-модели + правила). Перепроверь его: "
+    "если в материале есть ссылки или фразы, которые стоит проверить отдельно, вызови инструменты. "
+    "Не выдумывай факты о сайтах — опирайся на результаты инструментов.\n"
+    "Финальный ответ — ТОЛЬКО JSON без пояснений вокруг: "
+    '{"score": число 0..1, "verdict": "safe"|"suspicious"|"danger", '
+    '"reasons": [до 4 коротких причин на русском], "advice": "одна короткая рекомендация на русском"}'
+)
+
+CHAT_PROMPT = (
+    "Ты — ИИ-консультант по кибербезопасности бота Anti_Stiller для жителей Казахстана. Отвечай по-русски "
+    "(или по-казахски, если спросили по-казахски), коротко и практично, без markdown-таблиц. Если человек уже "
+    "ввёл данные или перевёл деньги — первым делом скажи позвонить в банк по номеру с карты, заблокировать карту, "
+    "сменить пароли, обратиться в полицию (102). Если в вопросе есть ссылка или текст сообщения — проверь их "
+    "инструментами. Не помогай совершать мошенничество или взлом."
+)
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "check_url",
+        "description": "Проверить ссылку на фишинг: ML-модель, правила, редиректы, страница, возраст домена.",
+        "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+    }},
+    {"type": "function", "function": {
+        "name": "check_text",
+        "description": "Проверить текст сообщения на признаки мошенничества (ML + правила социальной инженерии).",
+        "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    }},
+]
+
+
+# ------------------------------------------------------------------ общие
+
+def _groq_key() -> str:
+    return os.getenv("GROQ_API_KEY", "").strip()
 
 
 def is_enabled() -> bool:
-    return bool(os.getenv("AGENT_API_URL", "").strip())
+    return bool(os.getenv("AGENT_API_URL", "").strip() or _groq_key())
+
+
+def backend_name() -> str:
+    if os.getenv("AGENT_API_URL", "").strip():
+        return "внешний агент"
+    if _groq_key():
+        return f"Groq · {os.getenv('GROQ_MODEL', 'openai/gpt-oss-120b')}"
+    return ""
 
 
 def _normalize(data: dict) -> dict | None:
@@ -42,15 +96,147 @@ def _normalize(data: dict) -> dict | None:
     reasons = data.get("reasons") or []
     if not isinstance(reasons, list):
         reasons = [str(reasons)]
-    return {"score": score, "verdict": verdict, "reasons": [str(r) for r in reasons][:5],
+    return {"score": score, "verdict": verdict, "reasons": [str(r) for r in reasons][:4],
             "advice": str(data.get("advice", "") or "")}
 
 
-async def agent_assess(v: Verdict, raw_input: str, images: list[bytes] | None = None) -> dict | None:
-    """Спросить внешнего агента. Возвращает dict в формате llm.py или None (агент выключен/ошибка)."""
-    url = os.getenv("AGENT_API_URL", "").strip()
-    if not url:
+def _parse_json(text: str) -> dict | None:
+    text = re.sub(r"```(?:json)?", "", text or "")
+    m = re.search(r"\{.*\}", text, re.DOTALL)
+    if not m:
         return None
+    try:
+        data = json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+    return _normalize(data) if isinstance(data, dict) else None
+
+
+def _compact(v: Verdict) -> dict:
+    """Короткая версия анализа для LLM (без лишних технических полей)."""
+    d = v.to_dict()
+    keep = ("ml_probability", "domain", "trusted", "domain_age_days", "final_url", "page_title", "real_type",
+            "extension", "qr_payloads", "macros", "dangerous_members", "transcript")
+    d["details"] = {k: val for k, val in d["details"].items() if k in keep}
+    d["children"] = [{"kind": c["kind"], "target": c["target"], "level": c["level"], "score": c["score"],
+                      "reasons": c["reasons"][:3]} for c in d["children"][:5]]
+    return d
+
+
+# --------------------------------------------------------------- инструменты
+
+def _run_tool(name: str, args: dict) -> dict:
+    from .text_analyzer import analyze_text
+    from .url_analyzer import analyze_url
+
+    if name == "check_url" and args.get("url"):
+        return _compact(analyze_url(str(args["url"])[:500], True))
+    if name == "check_text" and args.get("text"):
+        return _compact(analyze_text(str(args["text"])[:3000], False))
+    return {"error": f"неизвестный инструмент или пустые аргументы: {name}"}
+
+
+async def _chat(client: httpx.AsyncClient, payload: dict) -> dict:
+    r = await client.post(f"{GROQ_URL}/chat/completions", json=payload,
+                          headers={"Authorization": f"Bearer {_groq_key()}"})
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]
+
+
+async def _agent_loop(messages: list[dict], use_tools: bool = True) -> str:
+    """Цикл агента: модель решает, вызывать ли инструменты; возвращает финальный текст."""
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+        for step in range(MAX_TOOL_STEPS + 1):
+            payload = {"model": model, "messages": messages, "max_tokens": 1500, "reasoning_effort": "low"}
+            if use_tools and step < MAX_TOOL_STEPS:
+                payload["tools"] = TOOLS
+                payload["tool_choice"] = "auto"
+            msg = await _chat(client, payload)
+            calls = msg.get("tool_calls") or []
+            if not calls:
+                return msg.get("content") or ""
+            messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+            for call in calls[:3]:
+                try:
+                    args = json.loads(call["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+                log.info("Агент вызывает %s(%s)", call["function"]["name"], str(args)[:80])
+                result = await asyncio.to_thread(_run_tool, call["function"]["name"], args)
+                messages.append({"role": "tool", "tool_call_id": call["id"],
+                                 "content": json.dumps(result, ensure_ascii=False)[:6000]})
+            for call in calls[3:]:  # на каждый вызов нужен ответ, даже если пропустили
+                messages.append({"role": "tool", "tool_call_id": call["id"], "content": '{"error": "лимит вызовов"}'})
+    return ""
+
+
+# ------------------------------------------------------------- публичные API
+
+async def agent_assess(v: Verdict, raw_input: str, images: list[bytes] | None = None) -> dict | None:
+    """«Второе мнение» агента. Возвращает dict {score, verdict, reasons, advice} или None."""
+    if os.getenv("AGENT_API_URL", "").strip():
+        return await _external_assess(v, raw_input, images)
+    if not _groq_key():
+        return None
+    analysis = json.dumps(_compact(v), ensure_ascii=False)[:5000]
+    try:
+        if images:
+            content = [{"type": "text", "text": (
+                "Проверь изображения (скриншот или кадры видео) на фишинг и мошенничество: фейковые страницы "
+                "банков/eGov, розыгрыши, криптосхемы, дипфейк-реклама, просьбы ввести код/CVV, QR на оплату.\n"
+                f"Подпись/имя файла: {raw_input[:500]}\nАвтоматический анализ: {analysis}\n"
+                "Ответь ТОЛЬКО JSON: {\"score\":0..1,\"verdict\":\"safe|suspicious|danger\","
+                "\"reasons\":[...],\"advice\":\"...\"} на русском.")}]
+            for img in images[:3]:
+                content.append({"type": "image_url", "image_url": {
+                    "url": "data:image/jpeg;base64," + base64.b64encode(img).decode("ascii")}})
+            async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+                msg = await _chat(client, {"model": os.getenv("GROQ_VISION_MODEL", "qwen/qwen3.8-27b"),
+                                           "messages": [{"role": "user", "content": content}], "max_tokens": 600})
+            return _parse_json(msg.get("content") or "")
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Тип: {v.kind}\nМатериал:\n<material>\n{raw_input[:5000]}\n</material>\n"
+                                        f"Результат автоматического анализа:\n{analysis}"},
+        ]
+        return _parse_json(await _agent_loop(messages))
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        log.warning("Groq-агент: ошибка %s", e)
+        return None
+
+
+async def agent_chat(question: str) -> str | None:
+    """Ответ консультанта на вопрос пользователя (команда /ask)."""
+    if not _groq_key():
+        return None
+    try:
+        text = await _agent_loop([{"role": "system", "content": CHAT_PROMPT},
+                                  {"role": "user", "content": question[:4000]}])
+        return text.strip() or None
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        log.warning("Groq-консультант: ошибка %s", e)
+        return None
+
+
+async def transcribe(audio: bytes, filename: str = "voice.ogg") -> str | None:
+    """Распознать голосовое сообщение (Whisper на Groq)."""
+    if not _groq_key() or not audio:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+            r = await client.post(f"{GROQ_URL}/audio/transcriptions",
+                                  headers={"Authorization": f"Bearer {_groq_key()}"},
+                                  data={"model": os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")},
+                                  files={"file": (filename, audio)})
+            r.raise_for_status()
+            return (r.json().get("text") or "").strip() or None
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("Whisper: ошибка %s", e)
+        return None
+
+
+async def _external_assess(v: Verdict, raw_input: str, images: list[bytes] | None) -> dict | None:
     headers = {"Content-Type": "application/json"}
     if key := os.getenv("AGENT_API_KEY", "").strip():
         headers["Authorization"] = f"Bearer {key}"
@@ -62,9 +248,9 @@ async def agent_assess(v: Verdict, raw_input: str, images: list[bytes] | None = 
     }
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_S) as c:
-            r = await c.post(url, json=payload, headers=headers)
+            r = await c.post(os.environ["AGENT_API_URL"].strip(), json=payload, headers=headers)
             r.raise_for_status()
             return _normalize(r.json())
-    except (httpx.HTTPError, ValueError) as e:
+    except (httpx.HTTPError, ValueError, KeyError) as e:
         log.warning("Агент недоступен: %s", e)
         return None
