@@ -33,6 +33,19 @@ class Verdict:
         child_max = max((c.final_score for c in self.children), default=0.0)
         return round(min(1.0, max(self.score, child_max * 0.95)), 3)
 
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-представление для API и внешнего агента (без служебных полей с «_»)."""
+        return {
+            "kind": self.kind,
+            "target": self.target,
+            "level": self.level,
+            "score": self.final_score,
+            "reasons": list(dict.fromkeys(self.reasons)),
+            "details": {k: v for k, v in self.details.items() if not k.startswith("_")},
+            "ai_summary": self.ai_summary,
+            "children": [c.to_dict() for c in self.children],
+        }
+
     def add(self, reason: str, risk: float) -> None:
         """Добавить причину и поднять риск по формуле «вероятностного ИЛИ»."""
         self.reasons.append(reason)

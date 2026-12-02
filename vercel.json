@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/webhook.py": {
+    "api/*.py": {
       "maxDuration": 60,
-      "excludeFiles": "{tests/**,train/**,data/**,scripts/**,.venv/**,**/test_*.py}"
+      "excludeFiles": "{tests/**,train/**,data/**,scripts/**,docs/**,.venv/**,**/test_*.py}"
     }
   }
 }

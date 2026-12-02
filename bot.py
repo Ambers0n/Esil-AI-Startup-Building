@@ -21,7 +21,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import BotCommand, Message
 from dotenv import load_dotenv
 
-from phishguard import llm
+from phishguard import agent, llm
 from phishguard.file_analyzer import analyze_file
 from phishguard.media_analyzer import analyze_image, analyze_video, frames_for_llm
 from phishguard.report import format_verdict
@@ -82,7 +82,8 @@ def _about_text() -> str:
         "4️⃣ <b>Статический анализ файлов</b>: реальный тип по сигнатуре, двойные расширения, макросы, JavaScript в PDF, "
         "фишинговые HTML/SVG, архивы с программами, APK.\n"
         "5️⃣ <b>Компьютерное зрение</b>: поиск QR-кодов (квишинг) на фото и в кадрах видео.\n"
-        f"6️⃣ <b>LLM Claude</b> — ИИ-аналитик для скриншотов и сложных случаев: {'включён ✅' if llm.is_enabled() else 'не подключён'}.\n\n"
+        f"6️⃣ <b>LLM Claude</b> — ИИ-аналитик для скриншотов и сложных случаев: {'включён ✅' if llm.is_enabled() else 'не подключён'}.\n"
+        f"7️⃣ <b>Внешний ИИ-агент</b>: {'подключён ✅' if agent.is_enabled() else 'не подключён'}.\n\n"
         f"{metrics}"
         "Модели обучены на синтетических данных. Бот не хранит ваши файлы и сообщения.\n"
         "Хакатон Esil AI: Startup Building · трек AI for IT"
@@ -116,7 +117,15 @@ def _merge_llm(v: Verdict, res: dict | None) -> None:
         v.score = round((v.score + res["score"]) / 2, 3)
 
 
-async def _reply(message: Message, status: Message, v: Verdict) -> None:
+async def _reply(message: Message, status: Message, v: Verdict, raw: str = "", images: list[bytes] | None = None) -> None:
+    # Внешний ИИ-агент (если задан AGENT_API_URL) — «второе мнение» поверх ML и правил.
+    if agent.is_enabled():
+        res = await agent.agent_assess(v, raw or v.target, images)
+        if res:
+            prev = v.ai_summary
+            _merge_llm(v, res)
+            if prev:
+                v.ai_summary = prev + " | Агент: " + (v.ai_summary or "")
     STATS[v.kind] += 1
     STATS[v.level] += 1
     await status.edit_text(format_verdict(v), disable_web_page_preview=True)
@@ -164,7 +173,7 @@ async def check_text(message: Message, text: str) -> None:
     # Для одиночной «чистой» ссылки LLM не нужен; для сообщений и сомнительных ссылок — спрашиваем.
     if llm.is_enabled() and (not only_url or v.final_score >= 0.2):
         _merge_llm(v, await llm.llm_assess_text(text, _context(v)))
-    await _reply(message, status, v)
+    await _reply(message, status, v, raw=text)
 
 
 async def check_image(message: Message, data: bytes, name: str, caption: str | None) -> None:
@@ -175,7 +184,7 @@ async def check_image(message: Message, data: bytes, name: str, caption: str | N
     if llm.is_enabled() and not v.details.get("real_type", "").startswith(("PE", "ELF")):
         mt = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
         _merge_llm(v, await llm.llm_assess_images([(data, mt)], _context(v)))
-    await _reply(message, status, v)
+    await _reply(message, status, v, raw=caption or name, images=[data] if v.final_score < 0.9 else None)
 
 
 async def check_video(message: Message, data: bytes, name: str, caption: str | None) -> None:
@@ -186,7 +195,7 @@ async def check_video(message: Message, data: bytes, name: str, caption: str | N
         v.children.append(await asyncio.to_thread(analyze_text, caption, True))
     if llm.is_enabled() and frames:
         _merge_llm(v, await llm.llm_assess_images(frames, _context(v)))
-    await _reply(message, status, v)
+    await _reply(message, status, v, raw=caption or name, images=[f for f, _ in frames])
 
 
 async def check_file(message: Message, data: bytes, name: str, mime: str | None, caption: str | None) -> None:
@@ -194,7 +203,7 @@ async def check_file(message: Message, data: bytes, name: str, mime: str | None,
     v = await asyncio.to_thread(analyze_file, data, name, mime, True)
     if caption:
         v.children.append(await asyncio.to_thread(analyze_text, caption, True))
-    await _reply(message, status, v)
+    await _reply(message, status, v, raw=caption or name)
 
 
 # --------------------------------------------------------------- хэндлеры
