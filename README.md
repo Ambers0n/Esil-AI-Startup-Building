@@ -1,4 +1,4 @@
-# 🛡 PhishGuard KZ — ИИ-бот для проверки на фишинг
+# 🛡 Anti_Stiller BOT by Aset and Nura — ИИ-бот для проверки на фишинг
 
 Хакатон **Esil AI: Startup Building** · трек **AI for IT** · тема 9.3.4 «Обнаружение фишинговых сообщений и киберугроз»
 
