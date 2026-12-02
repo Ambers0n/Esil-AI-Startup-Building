@@ -110,26 +110,14 @@ def _context(v: Verdict) -> str:
 
 
 def _merge_llm(v: Verdict, res: dict | None) -> None:
-    """ИИ-мнение может повысить риск, но не понижает найденные технические угрозы ниже «подозрительно»."""
-    if not res:
-        return
-    v.ai_summary = (res.get("advice") or "") + (" Причины: " + "; ".join(res["reasons"][:3]) if res.get("reasons") else "")
-    v.details["llm_score"] = res["score"]
-    if res["score"] > v.score:
-        v.score = round(0.5 * v.score + 0.5 * res["score"], 3) if v.score < 0.35 else max(v.score, res["score"] * 0.9)
-    elif res["score"] < 0.2 and v.score < 0.5 and not v.children:
-        v.score = round((v.score + res["score"]) / 2, 3)
+    v.merge_ai(res)
 
 
 async def _reply(message: Message, status: Message, v: Verdict, raw: str = "", images: list[bytes] | None = None) -> None:
     # ИИ-агент (Groq или внешний AGENT_API_URL) — «второе мнение» поверх ML и правил.
     if agent.is_enabled():
         res = await agent.agent_assess(v, raw or v.target, images)
-        if res:
-            prev = v.ai_summary
-            _merge_llm(v, res)
-            if prev:
-                v.ai_summary = prev + " | Агент: " + (v.ai_summary or "")
+        v.merge_ai(res)
     STATS[v.kind] += 1
     STATS[v.level] += 1
     await status.edit_text(format_verdict(v), disable_web_page_preview=True)

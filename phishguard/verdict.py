@@ -46,6 +46,20 @@ class Verdict:
             "children": [c.to_dict() for c in self.children],
         }
 
+    def merge_ai(self, res: dict | None) -> None:
+        """Учесть мнение LLM/агента: может повысить риск, но не «отменяет» найденные технические угрозы."""
+        if not res:
+            return
+        advice = (res.get("advice") or "").strip().rstrip(".")
+        reasons = "; ".join((res.get("reasons") or [])[:3])
+        summary = ". ".join(p for p in (advice, f"Причины: {reasons}" if reasons else "") if p) + "."
+        self.ai_summary = f"{self.ai_summary} | {summary}" if self.ai_summary else summary
+        self.details["ai_score"] = res["score"]
+        if res["score"] > self.score:
+            self.score = round(0.5 * self.score + 0.5 * res["score"], 3) if self.score < 0.35 else max(self.score, res["score"] * 0.9)
+        elif res["score"] < 0.2 and self.score < 0.5 and not self.children:
+            self.score = round((self.score + res["score"]) / 2, 3)
+
     def add(self, reason: str, risk: float) -> None:
         """Добавить причину и поднять риск по формуле «вероятностного ИЛИ»."""
         self.reasons.append(reason)

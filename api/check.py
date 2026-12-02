@@ -6,6 +6,7 @@ POST /api/check
     {"type": "file", "filename": "invoice.pdf.exe", "data_base64": "..."}
     {"type": "image" | "video", "filename": "...", "data_base64": "..."}
     необязательно: "online": false — без сетевых проверок (быстрее)
+                   "agent": true — добавить «второе мнение» ИИ-агента (Groq), если он настроен
 Ответ: Verdict.to_dict() — {"level", "score", "reasons", "details", "children", ...}
 
 GET /api/check — описание API.
@@ -25,8 +26,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from phishguard import agent  # noqa: E402
 from phishguard.file_analyzer import analyze_file  # noqa: E402
-from phishguard.media_analyzer import analyze_image, analyze_video  # noqa: E402
+from phishguard.media_analyzer import analyze_image, analyze_video, frames_for_llm  # noqa: E402
 from phishguard.text_analyzer import analyze_text  # noqa: E402
 from phishguard.url_analyzer import analyze_url  # noqa: E402
 
@@ -47,7 +49,8 @@ SPEC = {
 }
 
 
-def run_check(req: dict) -> dict:
+def run_check(req: dict):
+    """Выполнить проверку. Возвращает (Verdict, исходный ввод для агента, картинки для агента)."""
     kind = str(req.get("type", "")).lower()
     online = bool(req.get("online", True))
     if kind in ("url", "text"):
@@ -55,6 +58,7 @@ def run_check(req: dict) -> dict:
         if not value:
             raise ValueError("поле value пустое")
         v = analyze_url(value, online) if kind == "url" else analyze_text(value, online)
+        return v, value, None
     elif kind in ("file", "image", "video"):
         try:
             data = base64.b64decode(req.get("data_base64", ""), validate=True)
@@ -63,14 +67,12 @@ def run_check(req: dict) -> dict:
         name = str(req.get("filename") or {"image": "image.jpg", "video": "video.mp4"}.get(kind, "file"))
         if kind == "image":
             v = analyze_image(data, name)
-        elif kind == "video":
+            return v, name, [data] if v.final_score < 0.9 else None
+        if kind == "video":
             v = analyze_video(data, name)
-            v.details.pop("_frames", None)
-        else:
-            v = analyze_file(data, name, req.get("mime"), True)
-    else:
-        raise ValueError("type должен быть одним из: url, text, file, image, video")
-    return v.to_dict()
+            return v, name, [f for f, _ in frames_for_llm(v)]
+        return analyze_file(data, name, req.get("mime"), True), name, None
+    raise ValueError("type должен быть одним из: url, text, file, image, video")
 
 
 async def _respond(send, status: int, obj: dict) -> None:
@@ -119,8 +121,12 @@ async def app(scope, receive, send):  # ASGI
         req = json.loads(body or b"{}")
         if not isinstance(req, dict):
             raise ValueError("ожидается JSON-объект")
-        result = await asyncio.to_thread(run_check, req)
+        v, raw, images = await asyncio.to_thread(run_check, req)
     except (ValueError, json.JSONDecodeError) as e:
         await _respond(send, 400, {"error": str(e)})
         return
+    if req.get("agent") and agent.is_enabled():
+        v.merge_ai(await agent.agent_assess(v, raw, images))
+    result = v.to_dict()
+    result["agent"] = agent.backend_name() if req.get("agent") and agent.is_enabled() else None
     await _respond(send, 200, result)

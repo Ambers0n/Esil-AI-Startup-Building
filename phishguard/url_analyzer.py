@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import base64
+import html as html_lib
 import ipaddress
 import logging
 import os
@@ -133,7 +134,7 @@ def _page_checks(v: Verdict, final_url: str, html: str) -> None:
     card = bool(re.search(r"(cvv|cvc|card.?number|номер карты|срок действия|expir)", low))
     code = bool(re.search(r"(sms|смс).{0,40}(код|code)|one.?time.?(code|password)", low))
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
-    title_text = re.sub(r"\s+", " ", title.group(1)).strip()[:120] if title else ""
+    title_text = html_lib.unescape(re.sub(r"\s+", " ", title.group(1))).strip()[:120] if title else ""
     v.details["page_title"] = title_text
     mentioned = [b for b, keys in BRANDS.items() if any(len(k) > 3 and k in (title_text.lower() + low[:20000]) for k in keys)]
     trusted = is_trusted(p)

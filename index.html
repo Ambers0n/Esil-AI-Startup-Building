@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anti_Stiller — ИИ-проверка ссылок, сообщений и файлов на фишинг</title>
+<meta name="description" content="Проверьте подозрительную ссылку, сообщение, файл или фото на фишинг и мошенничество. ИИ-сервис для Казахстана.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡</text></svg>">
+<style>
+  :root {
+    --bg: #0b1020; --bg2: #11182d; --card: #151d35; --line: #24304f; --text: #e8ecf7; --muted: #9aa6c4;
+    --accent: #4f8cff; --accent2: #7c5cff; --safe: #22c55e; --warn: #f5b301; --danger: #ef4444;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text);
+         background: radial-gradient(1200px 600px at 80% -10%, #1d2a5a 0%, transparent 60%), radial-gradient(900px 500px at -10% 10%, #2a1d5a 0%, transparent 55%), var(--bg); }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: rgba(11,16,32,.75); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .logo { font-weight: 800; font-size: 19px; letter-spacing: .2px; display: flex; gap: 8px; align-items: center; color: var(--text); text-decoration: none; }
+  .logo span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--text); }
+  .tg-btn { background: #229ed9; color: #fff !important; padding: 8px 14px; border-radius: 10px; font-weight: 600; }
+
+  .hero { padding: 56px 0 18px; text-align: center; }
+  .badge { display: inline-block; font-size: 13px; color: var(--muted); border: 1px solid var(--line); padding: 5px 12px; border-radius: 99px; background: var(--bg2); }
+  h1 { font-size: clamp(30px, 5vw, 50px); line-height: 1.12; margin: 18px 0 12px; letter-spacing: -.5px; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 680px; margin: 0 auto; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .checker { margin: 30px auto 0; max-width: 820px; padding: 22px; }
+  .tabs { display: flex; gap: 6px; background: var(--bg2); padding: 5px; border-radius: 12px; margin-bottom: 16px; }
+  .tab { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 10px 8px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+  .pane { display: none; } .pane.active { display: block; }
+  textarea { width: 100%; min-height: 120px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font: inherit; outline: none; }
+  textarea:focus, .drop.over { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,140,255,.2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .chip { font-size: 13px; background: var(--bg2); border: 1px solid var(--line); color: var(--muted); padding: 6px 11px; border-radius: 99px; cursor: pointer; }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+  .toggle { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; cursor: pointer; user-select: none; }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 12px 26px; border-radius: 12px;
+         background: linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow: 0 8px 24px rgba(79,140,255,.35); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 16px; text-align: center; color: var(--muted); cursor: pointer; background: var(--bg); }
+  .drop strong { color: var(--text); }
+  .filename { margin-top: 10px; font-size: 14px; color: var(--text); word-break: break-all; }
+
+  .result { margin: 20px auto 0; max-width: 820px; padding: 22px; display: none; scroll-margin-top: 80px; }
+  section { scroll-margin-top: 70px; }
+  .verdict { display: flex; align-items: center; gap: 16px; }
+  .icon { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-size: 30px; flex: none; }
+  .lvl-safe .icon { background: rgba(34,197,94,.15); } .lvl-suspicious .icon { background: rgba(245,179,1,.15); } .lvl-danger .icon { background: rgba(239,68,68,.15); }
+  .vtitle { font-size: 22px; font-weight: 800; }
+  .lvl-safe .vtitle { color: var(--safe); } .lvl-suspicious .vtitle { color: var(--warn); } .lvl-danger .vtitle { color: var(--danger); }
+  .target { color: var(--muted); font-size: 14px; word-break: break-all; }
+  .meter { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 16px 0 6px; border: 1px solid var(--line); }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .8s ease; background: linear-gradient(90deg, var(--safe), var(--warn), var(--danger)); background-size: 820px 100%; }
+  .meter-l { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 22px 0 10px; }
+  ul.reasons { list-style: none; padding: 0; margin: 0; }
+  ul.reasons li { padding: 9px 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 7px; }
+  .child { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 7px; font-size: 14px; }
+  .child .t { word-break: break-all; font-weight: 600; }
+  .child .r { color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag { font-size: 13px; background: var(--bg); border: 1px solid var(--line); padding: 4px 10px; border-radius: 8px; color: var(--muted); word-break: break-all; }
+  .ai { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: linear-gradient(135deg, rgba(79,140,255,.12), rgba(124,92,255,.12)); border: 1px solid rgba(124,92,255,.35); }
+  .ai b { color: #b7a6ff; }
+  ul.advice { padding-left: 0; list-style: none; margin: 0; }
+  ul.advice li::before { content: "✅ "; }
+  ul.advice li { margin-bottom: 6px; }
+
+  .chat { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; margin-bottom: 12px; }
+  .msg { padding: 11px 14px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; }
+  .msg.u { align-self: flex-end; background: var(--accent); color: #fff; }
+  .msg.b { align-self: flex-start; background: var(--bg2); border: 1px solid var(--line); }
+  .ask-row { display: flex; gap: 10px; }
+  .ask-row textarea { min-height: 52px; height: 52px; }
+
+  section { padding: 64px 0 10px; }
+  h2 { font-size: 30px; margin: 0 0 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; margin: 0 auto 30px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .feat { padding: 20px; }
+  .feat .e { font-size: 28px; }
+  .feat h4 { margin: 8px 0 6px; font-size: 17px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .stat { padding: 20px; text-align: center; }
+  .stat .n { font-size: 34px; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat .l { color: var(--muted); font-size: 14px; }
+  .cta { margin-top: 18px; padding: 30px; text-align: center; }
+  .cta p { color: var(--muted); }
+  footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 24px 0; color: var(--muted); font-size: 14px; text-align: center; }
+  .err { color: var(--danger); margin-top: 10px; font-size: 14px; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (max-width: 640px) { nav a:not(.tg-btn) { display: none; } .checker, .result { padding: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#">🛡 <span>Anti_Stiller</span></a>
+    <nav>
+      <a href="#check">Проверка</a>
+      <a href="#how">Как работает</a>
+      <a href="#ask-section" onclick="openTab('ask')">ИИ-консультант</a>
+      <a class="tg-btn" href="https://t.me/Anti_Stillerbot" target="_blank" rel="noopener">Telegram-бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="check">
+  <div class="hero">
+    <span class="badge">🇰🇿 ИИ против фишинга · рус / қаз / eng</span>
+    <h1>Проверьте, <em>прежде чем перейти</em></h1>
+    <p class="lead">Вставьте подозрительную ссылку или сообщение, загрузите файл, фото или видео — ИИ за секунды скажет, не пытаются ли вас обмануть, и объяснит почему.</p>
+  </div>
+
+  <div class="card checker" id="ask-section">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="text" onclick="openTab('text')">🔗 Ссылка или текст</button>
+      <button class="tab" data-tab="file" onclick="openTab('file')">📎 Файл / фото / видео</button>
+      <button class="tab" data-tab="ask" onclick="openTab('ask')">🤖 Спросить ИИ</button>
+    </div>
+
+    <div class="pane active" id="pane-text">
+      <textarea id="text" placeholder="Например: https://kaspi.kz.bonus-oplata.xyz/verify  или  «Ваша карта заблокирована, перейдите по ссылке…»"></textarea>
+      <div class="chips" id="examples"></div>
+    </div>
+
+    <div class="pane" id="pane-file">
+      <label class="drop" id="drop">
+        <input type="file" id="file" hidden>
+        <div style="font-size:34px">📂</div>
+        <strong>Перетащите файл сюда</strong> или нажмите, чтобы выбрать<br>
+        <small>Документы, архивы, APK, фото, скриншоты, видео — до 4 МБ. Файл не запускается и не сохраняется.</small>
+        <div class="filename" id="filename"></div>
+      </label>
+    </div>
+
+    <div class="pane" id="pane-ask">
+      <div class="chat" id="chat">
+        <div class="msg b">Здравствуйте! Я ИИ-консультант Anti_Stiller. Спросите, например: «Мне звонят из банка и просят код из SMS» или «Я перешёл по ссылке и ввёл данные карты — что делать?»</div>
+      </div>
+      <div class="ask-row">
+        <textarea id="question" placeholder="Ваш вопрос о безопасности…"></textarea>
+        <button class="btn" id="ask-btn" onclick="ask()">➤</button>
+      </div>
+    </div>
+
+    <div class="row" id="check-row">
+      <label class="toggle"><input type="checkbox" id="use-agent" checked> ИИ-агент перепроверит результат</label>
+      <button class="btn" id="check-btn" onclick="runCheck()">Проверить</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card result" id="result"></div>
+
+  <section id="how">
+    <h2>Как это работает</h2>
+    <p class="sub">Несколько слоёв защиты: каждый находит то, что пропустят другие. Итог — понятный вердикт с объяснением.</p>
+    <div class="grid">
+      <div class="card feat"><div class="e">🔗</div><h4>ML-модель ссылок</h4><p>Gradient Boosting на 29 признаках: подделки Kaspi, Halyk, eGov (kaspl.kz), бренд в чужом домене, IP-адреса, punycode, подозрительные зоны.</p></div>
+      <div class="card feat"><div class="e">💬</div><h4>ML-модель сообщений</h4><p>TF-IDF + логистическая регрессия на трёх языках и правила социальной инженерии: коды из SMS, «безопасный счёт», «мама, новый номер».</p></div>
+      <div class="card feat"><div class="e">🌐</div><h4>Онлайн-разведка</h4><p>Раскрытие редиректов, анализ страницы (формы пароля и карты), возраст домена — фишинговые сайты живут считаные дни.</p></div>
+      <div class="card feat"><div class="e">📎</div><h4>Анализ файлов</h4><p>Без запуска: «счёт.pdf.exe», программа под видом видео, макросы Office, JavaScript в PDF, архивы с вирусами, поддельные APK банков.</p></div>
+      <div class="card feat"><div class="e">📷</div><h4>Компьютерное зрение</h4><p>Поиск QR-кодов (квишинг) на фото и в кадрах видео, разбор скриншотов фейковых страниц vision-моделью.</p></div>
+      <div class="card feat"><div class="e">🤖</div><h4>ИИ-агент</h4><p>LLM перепроверяет результат и сама вызывает инструменты проверки. Консультирует, что делать, если вы уже попались.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Цифры</h2>
+    <p class="sub">Модели обучены на синтетических данных, воспроизводящих реальные схемы мошенничества в Казахстане.</p>
+    <div class="stats">
+      <div class="card stat"><div class="n">99,6%</div><div class="l">точность модели ссылок</div></div>
+      <div class="card stat"><div class="n">85%</div><div class="l">точность на незнакомых шаблонах сообщений</div></div>
+      <div class="card stat"><div class="n">6</div><div class="l">типов: ссылки, тексты, файлы, фото, видео, голос</div></div>
+      <div class="card stat"><div class="n">~3 с</div><div class="l">среднее время проверки</div></div>
+    </div>
+    <div class="card cta">
+      <h2>Проверяйте прямо в Telegram</h2>
+      <p>Перешлите боту подозрительное сообщение, файл, фото, видео или голосовое — ответ придёт через несколько секунд.</p>
+      <a class="btn" style="text-decoration:none;display:inline-block;background:#229ed9;box-shadow:none" href="https://t.me/Anti_Stillerbot" target="_blank" rel="noopener">Открыть @Anti_Stillerbot</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Anti_Stiller BOT by Aset and Nura · Хакатон «Esil AI: Startup Building» · трек AI for IT · Esil University, 2026<br>
+  Сервис не хранит проверяемые ссылки, сообщения и файлы.</div>
+</footer>
+
+<script>
+const EXAMPLES = [
+  ["Подделка Kaspi", "http://kaspl.kz/login"],
+  ["Бренд в чужом домене", "https://kaspi.kz.bonus-oplata.xyz/verify.php"],
+  ["«Компенсация»", "Вам положена компенсация 85000 тг от государства. Получите выплату на eGov: https://egov-vyplata.top"],
+  ["«Мама, новый номер»", "Мама, это мой новый номер, телефон сломался. Срочно переведи 50000 тг на Kaspi, вечером объясню"],
+  ["Настоящий сайт", "https://kaspi.kz"],
+];
+const TITLES = { safe: "Угроз не обнаружено", suspicious: "Подозрительно", danger: "Опасно — вероятен фишинг" };
+const ICONS = { safe: "🟢", suspicious: "🟡", danger: "🔴" };
+const KIND = { url: "Ссылка", text: "Сообщение", file: "Файл", image: "Изображение", video: "Видео", voice: "Голосовое" };
+const ADVICE = {
+  danger: ["Не переходите по ссылке и не открывайте файл", "Не вводите пароли, данные карты и коды из SMS",
+           "Если уже ввели данные — сразу позвоните в банк по номеру с обратной стороны карты и смените пароли",
+           "Сообщите о мошенниках: 1414 (eGov) или в свой банк"],
+  suspicious: ["Не вводите личные данные, пока не убедитесь в источнике", "Откройте сайт вручную, набрав официальный адрес",
+               "Уточните у отправителя по другому каналу связи"],
+  safe: ["Явных признаков угрозы нет, но всегда проверяйте адрес сайта перед вводом данных"],
+};
+const MAX_FILE = 4 * 1024 * 1024;
+let currentTab = "text", selectedFile = null;
+
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+EXAMPLES.forEach(([label, value]) => {
+  const c = el("button", "chip", label);
+  c.onclick = () => { openTab("text"); $("text").value = value; runCheck(); };
+  $("examples").appendChild(c);
+});
+
+function openTab(name) {
+  currentTab = name;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+  $("check-row").style.display = name === "ask" ? "none" : "flex";
+  $("err").textContent = "";
+}
+
+// ---------- файлы
+const drop = $("drop");
+$("file").onchange = (e) => pickFile(e.target.files[0]);
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => pickFile(e.dataTransfer.files[0]));
+function pickFile(f) {
+  if (!f) return;
+  if (f.size > MAX_FILE) { $("err").textContent = "Файл больше 4 МБ — для больших файлов используйте Telegram-бота (до 20 МБ)."; return; }
+  selectedFile = f; $("err").textContent = "";
+  $("filename").textContent = "📄 " + f.name + " · " + (f.size / 1024).toFixed(0) + " КБ";
+}
+function toBase64(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(f); });
+}
+
+// ---------- проверка
+function isSingleUrl(s) {
+  return /^\S+$/.test(s) && (/^(https?|hxxps?):\/\//i.test(s) || /^www\./i.test(s) || /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(s));
+}
+
+async function runCheck() {
+  $("err").textContent = "";
+  let body;
+  const agent = $("use-agent").checked;
+  if (currentTab === "file") {
+    if (!selectedFile) { $("err").textContent = "Выберите файл."; return; }
+    const mime = selectedFile.type || "";
+    const type = mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : "file";
+    body = { type, filename: selectedFile.name, mime, data_base64: await toBase64(selectedFile), agent };
+  } else {
+    const value = $("text").value.trim();
+    if (!value) { $("err").textContent = "Вставьте ссылку или текст сообщения."; return; }
+    body = { type: isSingleUrl(value) ? "url" : "text", value, agent };
+  }
+  const btn = $("check-btn");
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Проверяю…';
+  try {
+    const r = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ("Ошибка сервера " + r.status));
+    render(data);
+  } catch (e) {
+    $("err").textContent = "Не удалось проверить: " + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Проверить";
+  }
+}
+
+function render(d) {
+  const box = $("result");
+  box.replaceChildren();
+  box.className = "card result lvl-" + d.level;
+  box.style.display = "block";
+
+  const head = el("div", "verdict");
+  head.append(el("div", "icon", ICONS[d.level]));
+  const ht = el("div");
+  ht.append(el("div", "vtitle", TITLES[d.level]), el("div", "target", (KIND[d.kind] || d.kind) + ": " + d.target));
+  head.append(ht);
+  box.append(head);
+
+  const meter = el("div", "meter"); const bar = el("i"); meter.append(bar); box.append(meter);
+  const pct = Math.round(d.score * 100);
+  const ml = el("div", "meter-l"); ml.append(el("span", "", "Риск: " + pct + "%"), el("span", "", "0 — безопасно · 100 — опасно"));
+  box.append(ml);
+  requestAnimationFrame(() => { bar.style.width = Math.max(3, pct) + "%"; bar.style.backgroundPosition = "0 0"; });
+
+  if (d.reasons && d.reasons.length) {
+    box.append(el("h3", "", "Почему"));
+    const ul = el("ul", "reasons"); d.reasons.slice(0, 8).forEach(r => ul.append(el("li", "", r))); box.append(ul);
+  }
+  if (d.children && d.children.length) {
+    box.append(el("h3", "", "Вложенные проверки"));
+    d.children.slice(0, 6).forEach(c => {
+      const row = el("div", "child"); row.append(el("div", "", ICONS[c.level]));
+      const t = el("div"); t.append(el("div", "t", (KIND[c.kind] || c.kind) + ": " + c.target + " — " + Math.round(c.score * 100) + "%"));
+      (c.reasons || []).slice(0, 3).forEach(r => t.append(el("div", "r", "↳ " + r)));
+      row.append(t); box.append(row);
+    });
+  }
+  const det = d.details || {}, tags = [];
+  if (det.ml_probability != null) tags.push("ML-модель: " + Math.round(det.ml_probability * 100) + "%");
+  if (det.ai_score != null) tags.push("ИИ-агент: " + Math.round(det.ai_score * 100) + "%");
+  if (det.domain_age_days != null) tags.push("возраст домена: " + det.domain_age_days + " дн.");
+  if (det.final_url) tags.push("ведёт на: " + det.final_url);
+  if (det.page_title) tags.push("заголовок: " + det.page_title);
+  const TYPES = { pe: "программа Windows (.exe)", elf: "программа Linux", macho: "программа macOS", zip: "zip-архив", pdf: "PDF", ole: "документ Office (старый формат)", jpeg: "JPEG", png: "PNG", mp4: "видео MP4", lnk: "ярлык Windows (.lnk)" };
+  if (det.real_type) tags.push("реальный тип: " + (TYPES[det.real_type] || det.real_type));
+  if (det.sha256) tags.push("SHA-256: " + String(det.sha256).slice(0, 16) + "…");
+  if (det.qr_payloads && det.qr_payloads.length) tags.push("QR-кодов: " + det.qr_payloads.length);
+  if (tags.length) {
+    box.append(el("h3", "", "Технические детали"));
+    const tg = el("div", "tags"); tags.forEach(t => tg.append(el("span", "tag", t))); box.append(tg);
+  }
+  if (d.ai_summary) {
+    const ai = el("div", "ai"); ai.append(el("b", "", "🤖 ИИ-агент" + (d.agent ? " (" + d.agent + ")" : "") + ": "), document.createTextNode(d.ai_summary));
+    box.append(ai);
+  }
+  box.append(el("h3", "", "Что делать"));
+  const adv = el("ul", "advice"); ADVICE[d.level].forEach(a => adv.append(el("li", "", a))); box.append(adv);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- ИИ-консультант
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+async function ask() {
+  const q = $("question").value.trim();
+  if (!q) return;
+  const chat = $("chat");
+  chat.append(el("div", "msg u", q));
+  $("question").value = "";
+  const pending = el("div", "msg b", "Думаю…"); chat.append(pending); chat.scrollTop = chat.scrollHeight;
+  $("ask-btn").disabled = true;
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+    const data = await r.json().catch(() => ({}));
+    pending.textContent = r.ok ? data.answer : ("⚠️ " + (data.error || "Ошибка " + r.status));
+  } catch (e) {
+    pending.textContent = "⚠️ Нет связи с сервером.";
+  } finally {
+    $("ask-btn").disabled = false; chat.scrollTop = chat.scrollHeight;
+  }
+}
+</script>
+</body>
+</html>

@@ -40,9 +40,8 @@ SYSTEM_PROMPT = (
     "Тебе дают материал и результат автоматического анализа (ML-модели + правила). Перепроверь его: "
     "если в материале есть ссылки или фразы, которые стоит проверить отдельно, вызови инструменты. "
     "Не выдумывай факты о сайтах — опирайся на результаты инструментов.\n"
-    "Финальный ответ — ТОЛЬКО JSON без пояснений вокруг: "
-    '{"score": число 0..1, "verdict": "safe"|"suspicious"|"danger", '
-    '"reasons": [до 4 коротких причин на русском], "advice": "одна короткая рекомендация на русском"}'
+    "Когда вывод готов, ОБЯЗАТЕЛЬНО вызови инструмент submit_verdict: score (0..1), verdict "
+    "(safe|suspicious|danger), reasons (до 4 коротких причин на русском), advice (одна короткая рекомендация)."
 )
 
 CHAT_PROMPT = (
@@ -52,6 +51,17 @@ CHAT_PROMPT = (
     "сменить пароли, обратиться в полицию (102). Если в вопросе есть ссылка или текст сообщения — проверь их "
     "инструментами. Не помогай совершать мошенничество или взлом."
 )
+
+SUBMIT_TOOL = {"type": "function", "function": {
+    "name": "submit_verdict",
+    "description": "Отправить итоговый вердикт (вызвать один раз в конце).",
+    "parameters": {"type": "object", "properties": {
+        "score": {"type": "number", "description": "вероятность угрозы 0..1"},
+        "verdict": {"type": "string", "enum": ["safe", "suspicious", "danger"]},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "advice": {"type": "string"},
+    }, "required": ["score", "verdict", "reasons", "advice"]},
+}}
 
 TOOLS = [
     {"type": "function", "function": {
@@ -143,19 +153,40 @@ async def _chat(client: httpx.AsyncClient, payload: dict) -> dict:
     return r.json()["choices"][0]["message"]
 
 
-async def _agent_loop(messages: list[dict], use_tools: bool = True) -> str:
-    """Цикл агента: модель решает, вызывать ли инструменты; возвращает финальный текст."""
+def _failed_generation(e: httpx.HTTPStatusError) -> str | None:
+    """Groq отвечает 400 tool_use_failed, если модель «вызвала» несуществующий инструмент
+    (например, json) — достаём из ответа её сгенерированные аргументы."""
+    try:
+        gen = e.response.json()["error"].get("failed_generation") or ""
+        data = json.loads(gen)
+        args = data.get("arguments", data) if isinstance(data, dict) else None
+        return json.dumps(args, ensure_ascii=False) if isinstance(args, dict) else gen
+    except (ValueError, KeyError, AttributeError):
+        return None
+
+
+async def _agent_loop(messages: list[dict], use_tools: bool = True, verdict_mode: bool = False) -> str:
+    """Цикл агента: модель решает, вызывать ли инструменты; возвращает финальный текст (или JSON вердикта)."""
     model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    tools = TOOLS + ([SUBMIT_TOOL] if verdict_mode else [])
     async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
         for step in range(MAX_TOOL_STEPS + 1):
             payload = {"model": model, "messages": messages, "max_tokens": 1500, "reasoning_effort": "low"}
             if use_tools and step < MAX_TOOL_STEPS:
-                payload["tools"] = TOOLS
+                payload["tools"] = tools if step < MAX_TOOL_STEPS - 1 or not verdict_mode else [SUBMIT_TOOL]
                 payload["tool_choice"] = "auto"
-            msg = await _chat(client, payload)
+            try:
+                msg = await _chat(client, payload)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code == 400 and (gen := _failed_generation(e)):
+                    return gen
+                raise
             calls = msg.get("tool_calls") or []
             if not calls:
                 return msg.get("content") or ""
+            for call in calls:
+                if call["function"]["name"] == "submit_verdict":
+                    return call["function"].get("arguments") or "{}"
             messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
             for call in calls[:3]:
                 try:
@@ -200,7 +231,17 @@ async def agent_assess(v: Verdict, raw_input: str, images: list[bytes] | None = 
             {"role": "user", "content": f"Тип: {v.kind}\nМатериал:\n<material>\n{raw_input[:5000]}\n</material>\n"
                                         f"Результат автоматического анализа:\n{analysis}"},
         ]
-        return _parse_json(await _agent_loop(messages))
+        result = _parse_json(await _agent_loop(list(messages), verdict_mode=True))
+        if result is None:  # запасной путь: без инструментов, строгий JSON-режим
+            async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+                msg = await _chat(client, {
+                    "model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), "max_tokens": 800,
+                    "reasoning_effort": "low", "response_format": {"type": "json_object"},
+                    "messages": messages + [{"role": "user", "content":
+                        'Верни итог JSON-объектом: {"score":0..1,"verdict":"safe|suspicious|danger",'
+                        '"reasons":[...],"advice":"..."}'}]})
+            result = _parse_json(msg.get("content") or "")
+        return result
     except (httpx.HTTPError, KeyError, ValueError) as e:
         log.warning("Groq-агент: ошибка %s", e)
         return None
