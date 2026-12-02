@@ -1,0 +1,107 @@
+{
+  "url": {
+    "samples": 12000,
+    "roc_auc": 0.9999,
+    "report": {
+      "0": {
+        "precision": 0.9960026648900733,
+        "recall": 0.9966666666666667,
+        "f1-score": 0.996334555148284,
+        "support": 1500.0
+      },
+      "1": {
+        "precision": 0.9966644429619747,
+        "recall": 0.996,
+        "f1-score": 0.9963321107035679,
+        "support": 1500.0
+      },
+      "accuracy": 0.9963333333333333,
+      "macro avg": {
+        "precision": 0.996333553926024,
+        "recall": 0.9963333333333333,
+        "f1-score": 0.9963333329259259,
+        "support": 3000.0
+      },
+      "weighted avg": {
+        "precision": 0.996333553926024,
+        "recall": 0.9963333333333333,
+        "f1-score": 0.9963333329259257,
+        "support": 3000.0
+      }
+    },
+    "top_features": [
+      [
+        "brand_impersonation",
+        0.3741
+      ],
+      [
+        "keyword_count",
+        0.2974
+      ],
+      [
+        "is_trusted",
+        0.0869
+      ],
+      [
+        "num_dots_host",
+        0.0749
+      ],
+      [
+        "suspicious_tld",
+        0.0505
+      ],
+      [
+        "typosquat",
+        0.0403
+      ],
+      [
+        "has_punycode",
+        0.0168
+      ],
+      [
+        "has_at",
+        0.0134
+      ],
+      [
+        "path_len",
+        0.0089
+      ],
+      [
+        "longest_token",
+        0.0061
+      ]
+    ]
+  },
+  "text": {
+    "samples": 6000,
+    "roc_auc": 0.9296,
+    "report": {
+      "0": {
+        "precision": 0.9165763813651138,
+        "recall": 0.8166023166023166,
+        "f1-score": 0.8637059724349158,
+        "support": 1036.0
+      },
+      "1": {
+        "precision": 0.7869955156950673,
+        "recall": 0.9011553273427471,
+        "f1-score": 0.8402154398563735,
+        "support": 779.0
+      },
+      "accuracy": 0.8528925619834711,
+      "macro avg": {
+        "precision": 0.8517859485300905,
+        "recall": 0.8588788219725318,
+        "f1-score": 0.8519607061456447,
+        "support": 1815.0
+      },
+      "weighted avg": {
+        "precision": 0.8609601310306971,
+        "recall": 0.8528925619834711,
+        "f1-score": 0.8536238099673211,
+        "support": 1815.0
+      }
+    },
+    "eval": "held-out message templates (GroupShuffleSplit)"
+  }
+}
