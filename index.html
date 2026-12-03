@@ -23,6 +23,19 @@
       aria-hidden="true"
       style="position: absolute; width: 0; height: 0; overflow: hidden"
     >
+      <symbol id="message" viewBox="0 0 24 24">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </symbol>
+      <symbol id="layers" viewBox="0 0 24 24">
+        <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+        <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+        <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+      </symbol>
+      <symbol id="globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+        <path d="M2 12h20" />
+      </symbol>
       <symbol id="shield" viewBox="0 0 24 24">
         <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
         <path d="m9 12 2 2 4-4" />
@@ -57,21 +70,11 @@
     </svg>
     <header class="nav">
       <div class="wrap navin">
-        <a class="brand" href="#home"
-          ><svg><use href="#shield" /></svg>Anti_Stiller</a
-        >
         <nav class="links">
           <a href="#home" data-nav="home">Проверка</a
           ><a href="#resources" data-nav="resources">Памятки</a
           ><a href="#changelog" data-nav="changelog">История</a>
         </nav>
-        <a
-          class="nav-cta"
-          href="https://t.me/Anti_Stillerbot"
-          target="_blank"
-          rel="noopener"
-          >Открыть Telegram <svg><use href="#arrow" /></svg
-        ></a>
       </div>
     </header>
     <main>
@@ -88,14 +91,7 @@
             </p>
             <div class="actions">
               <a class="btn primary" href="#checker"
-                >Проверить сейчас <svg><use href="#arrow" /></svg></a
-              ><a
-                class="btn ghost"
-                href="https://t.me/Anti_Stillerbot"
-                target="_blank"
-                rel="noopener"
-                >Открыть Telegram</a
-              >
+                >Проверить сейчас <svg><use href="#arrow" /></svg></a>
             </div>
           </div>
           <div class="checker" id="checker">
@@ -179,38 +175,28 @@
             </div>
           </div>
           <div class="kpis">
-            <div class="kpi">
-              <span>Ссылки</span><b>99,6%</b
-              ><span>точность на тестовой выборке</span>
-            </div>
-            <div class="kpi">
-              <span>Сообщения</span><b>85,3%</b
-              ><span>на незнакомых шаблонах</span>
-            </div>
-            <div class="kpi">
-              <span>Проверки</span><b>6 типов</b><span>включая голосовые</span>
-            </div>
-            <div class="kpi">
-              <span>Языки</span><b>3</b
-              ><span>русский, казахский, английский</span>
-            </div>
-          </div>
-        </div>
-        <div class="section">
-          <div class="wrap">
-            <div class="eyebrow" style="text-align: center">
-              РАСПОЗНАЁТ ПОДДЕЛКИ ПОД
-            </div>
-            <p
-              style="
-                text-align: center;
-                color: var(--muted);
-                font-size: 17px;
-                margin: 15px 0 0;
-              "
-            >
-              Kaspi · Halyk · eGov · OLX · Kazpost · Telegram · Binance
-            </p>
+            <article class="kpi">
+              <div class="kpi-top"><span class="kpi-ico"><svg><use href="#link" /></svg></span><span class="kpi-k">ССЫЛКИ</span></div>
+              <b class="kpi-v" data-count="99.6" data-dec="1">99,6<small>%</small></b>
+              <p>точность ML-модели на тестовой выборке</p>
+              <span class="kpi-bar"><i style="--w: 99.6%"></i></span>
+            </article>
+            <article class="kpi">
+              <div class="kpi-top"><span class="kpi-ico"><svg><use href="#message" /></svg></span><span class="kpi-k">СООБЩЕНИЯ</span></div>
+              <b class="kpi-v" data-count="85.3" data-dec="1">85,3<small>%</small></b>
+              <p>точность на шаблонах, которых модель не видела</p>
+              <span class="kpi-bar"><i style="--w: 85.3%"></i></span>
+            </article>
+            <article class="kpi">
+              <div class="kpi-top"><span class="kpi-ico"><svg><use href="#layers" /></svg></span><span class="kpi-k">ЧТО ПРОВЕРЯЕМ</span></div>
+              <b class="kpi-v" data-count="6">6<small>типов</small></b>
+              <div class="kpi-tags"><span>ссылки</span><span>текст</span><span>файлы</span><span>фото</span><span>видео</span><span>голос</span></div>
+            </article>
+            <article class="kpi">
+              <div class="kpi-top"><span class="kpi-ico"><svg><use href="#globe" /></svg></span><span class="kpi-k">ЯЗЫКИ</span></div>
+              <b class="kpi-v" data-count="3">3<small>языка</small></b>
+              <div class="kpi-tags"><span>русский</span><span>қазақша</span><span>english</span></div>
+            </article>
           </div>
         </div>
         <div class="section">
@@ -311,16 +297,6 @@
         </div>
         <div class="section">
           <div class="wrap">
-            <blockquote class="quote">
-              «Мы хотим, чтобы человеку было проще остановиться и проверить, чем
-              поверить срочному сообщению»<cite
-                >Aset и Nura · команда Anti_Stiller</cite
-              >
-            </blockquote>
-          </div>
-        </div>
-        <div class="section">
-          <div class="wrap">
             <div class="cta">
               <p class="eyebrow">НАЧНИТЕ С ПРОВЕРКИ</p>
               <h2>Сомневаетесь? <span class="serif">Проверьте</span></h2>
@@ -330,14 +306,7 @@
               </p>
               <div class="actions">
                 <a class="btn primary" href="#checker"
-                  >Проверить сейчас <svg><use href="#arrow" /></svg></a
-                ><a
-                  class="btn ghost"
-                  href="https://t.me/Anti_Stillerbot"
-                  target="_blank"
-                  rel="noopener"
-                  >Открыть бота</a
-                >
+                  >Проверить сейчас <svg><use href="#arrow" /></svg></a>
               </div>
             </div>
           </div>
@@ -526,15 +495,68 @@
         const pages = $$(".page");
         function route() {
           let id = location.hash.slice(1) || "home";
+          // Якорь внутри страницы (например, #checker): показываем её и прокручиваем к блоку.
+          const anchor = pages.some((p) => p.dataset.page === id)
+            ? null
+            : document.getElementById(id);
+          if (anchor) id = anchor.closest(".page")?.dataset.page || "home";
           if (!pages.some((p) => p.dataset.page === id)) id = "home";
           pages.forEach((p) => p.classList.toggle("on", p.dataset.page === id));
           $$("[data-nav]").forEach((a) =>
             a.classList.toggle("active", a.dataset.nav === id),
           );
-          window.scrollTo(0, 0);
+          if (anchor) anchor.scrollIntoView({ block: "start" });
+          else window.scrollTo(0, 0);
         }
         window.addEventListener("hashchange", route);
         route();
+
+        // Меню прячется при прокрутке вниз и возвращается при прокрутке вверх.
+        const nav = $(".nav");
+        let lastY = window.scrollY;
+        window.addEventListener(
+          "scroll",
+          () => {
+            const y = window.scrollY;
+            if (Math.abs(y - lastY) < 6) return;
+            nav.classList.toggle("nav-hidden", y > lastY && y > 80);
+            lastY = y;
+          },
+          { passive: true },
+        );
+
+        // Карточки с цифрами: счётчик и полоски запускаются, когда блок появился на экране.
+        const kpis = $(".kpis");
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function countUp(el) {
+          const to = parseFloat(el.dataset.count),
+            dec = +(el.dataset.dec || 0),
+            unit = el.querySelector("small"),
+            num = document.createTextNode("");
+          el.firstChild.replaceWith(num);
+          const show = (v) =>
+            (num.textContent = v.toFixed(dec).replace(".", ","));
+          if (reduce) return show(to);
+          const t0 = performance.now();
+          (function step(t) {
+            const k = Math.min(1, (t - t0) / 1100);
+            show(to * (1 - Math.pow(1 - k, 3)));
+            if (k < 1) requestAnimationFrame(step);
+          })(t0);
+          return unit;
+        }
+        if (kpis && "IntersectionObserver" in window) {
+          const io = new IntersectionObserver(
+            (es) => {
+              if (!es.some((e) => e.isIntersecting)) return;
+              kpis.classList.add("in");
+              $$("[data-count]", kpis).forEach(countUp);
+              io.disconnect();
+            },
+            { threshold: 0.3 },
+          );
+          io.observe(kpis);
+        } else if (kpis) kpis.classList.add("in");
         let mode = "text",
           picked = null;
         const titles = {
