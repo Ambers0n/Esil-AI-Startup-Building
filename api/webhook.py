@@ -48,7 +48,7 @@ async def app(scope, receive, send):  # ASGI
     token = os.getenv("BOT_TOKEN", "").strip()
     if scope["method"] != "POST":
         status = "ok" if token else "BOT_TOKEN is not set"
-        await _respond(send, 200, json.dumps({"service": "PhishGuard KZ", "status": status}).encode(), b"application/json")
+        await _respond(send, 200, json.dumps({"service": "Anti_Stiller", "status": status}).encode(), b"application/json")
         return
     if not token:
         await _respond(send, 500, b"BOT_TOKEN is not set")

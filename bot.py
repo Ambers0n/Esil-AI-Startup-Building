@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -17,18 +18,33 @@ from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ChatAction, ParseMode
-from aiogram.filters import Command, CommandStart
-from aiogram.types import BotCommand, Message
+from aiogram.enums import ChatAction, ChatMemberStatus, ChatType, ParseMode
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandStart
+from aiogram.types import (
+    BotCommand,
+    BotCommandScopeAllGroupChats,
+    BotCommandScopeAllPrivateChats,
+    ChatMemberUpdated,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    InlineQuery,
+    InlineQueryResultArticle,
+    InlineQueryResultsButton,
+    InputTextMessageContent,
+    LinkPreviewOptions,
+    Message,
+)
 from dotenv import load_dotenv
 
 from phishguard import agent, llm
 from phishguard.file_analyzer import analyze_file
 from phishguard.media_analyzer import analyze_image, analyze_video, frames_for_llm
-from phishguard.report import format_verdict
+from phishguard.report import ICON, TITLE, format_verdict
 from phishguard.text_analyzer import analyze_text
+from phishguard.url_analyzer import analyze_url
 from phishguard.url_features import extract_urls
-from phishguard.verdict import Verdict
+from phishguard.verdict import DANGER, Verdict
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -42,7 +58,7 @@ STARTED = time.time()
 dp = Dispatcher()
 
 START_TEXT = (
-    "🛡 <b>PhishGuard KZ</b> — ИИ-помощник, который проверяет, не пытаются ли вас обмануть.\n\n"
+    "🛡 <b>Anti_Stiller</b> — ИИ-помощник, который проверяет, не пытаются ли вас обмануть.\n\n"
     "Просто отправьте или перешлите мне:\n"
     "🔗 <b>ссылку</b> — проверю домен, редиректы, страницу и возраст сайта\n"
     "💬 <b>подозрительное сообщение</b> (SMS, WhatsApp, Telegram) — распознаю схемы мошенников\n"
@@ -52,8 +68,33 @@ START_TEXT = (
     "🎤 <b>голосовое</b> — распознаю речь и проверю на приёмы телефонных мошенников\n\n"
     "❓ <b>/ask вопрос</b> — спросить ИИ-консультанта (например: «я ввёл данные карты на сайте, что делать?»)\n"
     "Отвечу за несколько секунд: 🟢 безопасно · 🟡 подозрительно · 🔴 опасно — с объяснением и советом.\n\n"
-    "/help — примеры  ·  /about — как это работает"
+    "/help — примеры  ·  /about — как это работает\n\n"
+    "👥 <b>Защита чатов</b>: добавьте меня в группу — буду проверять ссылки, файлы и QR-коды "
+    "и предупреждать участников о мошенниках.\n"
+    "💬 <b>В любом чате</b>: напишите <code>@{username} ссылка или текст</code> — и отправьте результат проверки собеседнику."
 )
+
+GROUP_HELLO = (
+    "🛡 <b>Anti_Stiller</b> защищает этот чат.\n\n"
+    "Я молча проверяю ссылки, файлы, фото с QR-кодами и подозрительные сообщения и пишу, "
+    "только если нашёл угрозу.\n\n"
+    "<b>Команды</b>\n"
+    "/check — ответьте этой командой на сообщение, чтобы проверить его подробно (в том числе видео и голосовые)\n"
+    "<code>/check текст или ссылка</code> — проверить напрямую\n"
+    "/mode — режим защиты (для администраторов)\n"
+    "/ask вопрос — спросить ИИ-консультанта"
+)
+
+GROUP_TYPES = {ChatType.GROUP, ChatType.SUPERGROUP}
+DEFAULT_MODE = "warn"
+MODES = {
+    "warn": "предупреждать о подозрительных и опасных сообщениях",
+    "danger": "предупреждать только об опасных",
+    "strict": "удалять опасные сообщения (нужно право администратора «Удаление сообщений»)",
+    "off": "не проверять автоматически, только по /check",
+}
+# Режимы хранятся в памяти процесса: на Vercel после «холодного старта» возвращается режим по умолчанию.
+CHAT_MODE: dict[int, str] = {}
 
 HELP_TEXT = (
     "<b>Примеры для проверки</b> (скопируйте и отправьте):\n\n"
@@ -76,7 +117,7 @@ def _about_text() -> str:
     except Exception:
         metrics = ""
     return (
-        "<b>Как работает PhishGuard KZ</b>\n\n"
+        "<b>Как работает Anti_Stiller</b>\n\n"
         "1️⃣ <b>ML-модель ссылок</b> (Gradient Boosting, 29 признаков): тайпсквоттинг брендов Kaspi/Halyk/eGov, "
         "подозрительные зоны, IP-адреса, punycode, поддомены и др.\n"
         "2️⃣ <b>ML-модель сообщений</b> (TF-IDF + логистическая регрессия) на русском, казахском и английском + "
@@ -127,7 +168,16 @@ async def _reply(message: Message, status: Message, v: Verdict, raw: str = "", i
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    await message.answer(START_TEXT)
+    if message.chat.type in GROUP_TYPES:
+        await message.answer(GROUP_HELLO)
+        return
+    me = await message.bot.me()
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="➕ Добавить в группу",
+                              url=f"https://t.me/{me.username}?startgroup=protect&admin=delete_messages")],
+        [InlineKeyboardButton(text="💬 Проверить в любом чате", switch_inline_query="")],
+    ])
+    await message.answer(START_TEXT.format(username=me.username), reply_markup=kb)
 
 
 @dp.message(Command("help"))
@@ -148,6 +198,194 @@ async def cmd_stats(message: Message) -> None:
         f"📊 С момента запуска ({up} мин): проверок — {total}\n"
         f"🔴 опасных: {STATS['danger']} · 🟡 подозрительных: {STATS['suspicious']} · 🟢 безопасных: {STATS['safe']}"
     )
+
+
+@dp.message(Command("ask"))
+async def cmd_ask(message: Message) -> None:
+    question = (message.text or "").partition(" ")[2].strip()
+    if not question:
+        await message.answer("Напишите вопрос после команды, например:\n<code>/ask мне позвонили из банка и просят код из SMS</code>")
+        return
+    if not agent.is_enabled():
+        await message.answer("ИИ-консультант не подключён (нужен GROQ_API_KEY).")
+        return
+    status = await message.reply("🤖 Думаю…")
+    await message.bot.send_chat_action(message.chat.id, ChatAction.TYPING)
+    answer = await agent.agent_chat(question)
+    await status.edit_text("🤖 " + html_escape(answer or "Не удалось получить ответ, попробуйте ещё раз.")[:4000],
+                           disable_web_page_preview=True)
+
+
+# ------------------------------------------------------ интеграция в чаты
+
+async def check_message(message: Message) -> None:
+    """Полная проверка любого сообщения: тем же путём, что и в личном чате."""
+    if message.photo:
+        await on_photo(message)
+    elif message.video or message.video_note or message.animation:
+        await on_video(message)
+    elif message.document:
+        await on_document(message)
+    elif message.voice or message.audio:
+        await on_voice(message)
+    elif message.text or message.caption:
+        await check_text(message, message.text or message.caption)
+    else:
+        await message.reply("В этом сообщении нечего проверять: пришлите ссылку, текст, файл, фото, видео или голосовое.")
+
+
+@dp.message(Command("check"))
+async def cmd_check(message: Message) -> None:
+    arg = (message.text or "").partition(" ")[2].strip()
+    if arg:
+        await check_text(message, arg)
+        return
+    target = message.reply_to_message
+    if target is None:
+        await message.reply("Ответьте командой /check на сообщение, которое нужно проверить, "
+                            "или напишите <code>/check ссылка или текст</code>.")
+        return
+    await check_message(target.as_(message.bot))
+
+
+async def _is_admin(message: Message) -> bool:
+    if message.sender_chat and message.sender_chat.id == message.chat.id:
+        return True  # анонимный администратор
+    if not message.from_user:
+        return False
+    member = await message.bot.get_chat_member(message.chat.id, message.from_user.id)
+    return member.status in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR)
+
+
+@dp.message(Command("mode"))
+async def cmd_mode(message: Message) -> None:
+    if message.chat.type not in GROUP_TYPES:
+        await message.answer("Режимы защиты работают в группах. Добавьте меня в группу — /start.")
+        return
+    arg = (message.text or "").partition(" ")[2].strip().lower()
+    current = CHAT_MODE.get(message.chat.id, DEFAULT_MODE)
+    if arg not in MODES:
+        lines = [f"{'▸' if k == current else '·'} <code>/mode {k}</code> — {d}" for k, d in MODES.items()]
+        await message.reply(f"Текущий режим: <b>{current}</b>\n\n" + "\n".join(lines))
+        return
+    if not await _is_admin(message):
+        await message.reply("Менять режим защиты могут только администраторы чата.")
+        return
+    CHAT_MODE[message.chat.id] = arg
+    await message.reply(f"✅ Режим <b>{arg}</b>: {MODES[arg]}.")
+
+
+@dp.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=JOIN_TRANSITION))
+async def on_added_to_chat(event: ChatMemberUpdated) -> None:
+    if event.chat.type not in GROUP_TYPES:
+        return
+    me = await event.bot.me()
+    note = ""
+    if not me.can_read_all_group_messages and event.new_chat_member.status != ChatMemberStatus.ADMINISTRATOR:
+        note = ("\n\n⚙️ Сейчас я вижу только команды. Чтобы проверять все сообщения автоматически, "
+                "назначьте меня администратором (достаточно права «Удаление сообщений»).")
+    await event.bot.send_message(event.chat.id, GROUP_HELLO + note)
+
+
+async def _group_scan(message: Message) -> tuple[Verdict, str] | None:
+    """Быстрая «тихая» проверка сообщения в группе. None — проверять нечего."""
+    text = message.text or message.caption or ""
+    if message.document:
+        doc = message.document
+        if doc.file_size and doc.file_size > MAX_DOWNLOAD:
+            return None
+        data = await _download(message.bot, doc.file_id, doc.file_size) or b""
+        name, mime = doc.file_name or "file", doc.mime_type or ""
+        if mime.startswith("image/") and name.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".bmp")):
+            v = await asyncio.to_thread(analyze_image, data, name)
+        else:
+            v = await asyncio.to_thread(analyze_file, data, name, mime, True)
+    elif message.photo:
+        ph = message.photo[-1]
+        data = await _download(message.bot, ph.file_id, ph.file_size) or b""
+        v = await asyncio.to_thread(analyze_image, data, "photo.jpg")
+    elif text and not text.startswith("/"):
+        urls = extract_urls(text)
+        if not urls and len(text) < 25:
+            return None  # короткие реплики без ссылок не трогаем
+        if len(urls) == 1 and len(text.strip()) <= len(urls[0]) + 3:
+            v = await asyncio.to_thread(analyze_url, urls[0], True)
+        else:
+            v = await asyncio.to_thread(analyze_text, text, True)
+        return v, text
+    else:
+        return None  # видео и голосовые в группе — только по /check
+    if text:
+        v.children.append(await asyncio.to_thread(analyze_text, text, True))
+    return v, text or v.target
+
+
+@dp.message(F.chat.type.in_(GROUP_TYPES))
+async def on_group_message(message: Message) -> None:
+    if message.from_user and message.from_user.is_bot:
+        return
+    mode = CHAT_MODE.get(message.chat.id, DEFAULT_MODE)
+    if mode == "off":
+        return
+    try:
+        res = await _group_scan(message)
+    except Exception:
+        log.exception("group scan failed")
+        return
+    if res is None:
+        return
+    v, raw = res
+    threshold = 0.35 if mode == "warn" else 0.7
+    if v.final_score < threshold:
+        return
+    if agent.is_enabled():
+        v.merge_ai(await agent.agent_assess(v, raw))
+        if v.final_score < threshold:
+            return
+    STATS[v.kind] += 1
+    STATS[v.level] += 1
+    who = html_escape(message.from_user.full_name) if message.from_user else "отправителя"
+    report = format_verdict(v)
+    if mode == "strict" and v.level == DANGER:
+        try:
+            await message.delete()
+            await message.answer(f"🛡 Удалил опасное сообщение от {who}.\n\n{report}", disable_web_page_preview=True)
+            return
+        except (TelegramBadRequest, TelegramForbiddenError):
+            report += "\n\n<i>Не смог удалить сообщение: дайте мне право «Удаление сообщений».</i>"
+    await message.reply(f"⚠️ Осторожно: сообщение от {who} похоже на мошенничество.\n\n{report}",
+                        disable_web_page_preview=True)
+
+
+@dp.inline_query()
+async def on_inline(query: InlineQuery) -> None:
+    """Inline-режим: @бот <ссылка или текст> в любом чате — карточка с вердиктом."""
+    text = query.query.strip()
+    hint = InlineQueryResultsButton(text="Как пользоваться Anti_Stiller", start_parameter="inline")
+    if len(text) < 4:
+        await query.answer([], cache_time=5, button=hint)
+        return
+    urls = extract_urls(text)
+    if len(urls) == 1 and len(text) <= len(urls[0]) + 3:
+        fn, arg = analyze_url, urls[0]
+    else:
+        fn, arg = analyze_text, text
+    try:  # у inline-запроса мало времени: онлайн-проверки ограничиваем, иначе — офлайн (ML + правила)
+        v = await asyncio.wait_for(asyncio.to_thread(fn, arg, True), timeout=7)
+    except asyncio.TimeoutError:
+        v = await asyncio.to_thread(fn, arg, False)
+    STATS["inline"] += 1
+    STATS[v.level] += 1
+    reason = v.reasons[0] if v.reasons else "Явных признаков угрозы нет"
+    result = InlineQueryResultArticle(
+        id=hashlib.sha256(text.encode()).hexdigest()[:32],
+        title=f"{ICON[v.level]} {TITLE[v.level]} · риск {v.final_score:.0%}",
+        description=reason[:120],
+        input_message_content=InputTextMessageContent(
+            message_text=format_verdict(v), parse_mode=ParseMode.HTML,
+            link_preview_options=LinkPreviewOptions(is_disabled=True)),
+    )
+    await query.answer([result], cache_time=300, is_personal=False, button=hint)
 
 
 # --------------------------------------------------------------- проверки
@@ -236,22 +474,6 @@ async def on_document(message: Message) -> None:
         await check_file(message, data, name, mime, message.caption)
 
 
-@dp.message(Command("ask"))
-async def cmd_ask(message: Message) -> None:
-    question = (message.text or "").partition(" ")[2].strip()
-    if not question:
-        await message.answer("Напишите вопрос после команды, например:\n<code>/ask мне позвонили из банка и просят код из SMS</code>")
-        return
-    if not agent.is_enabled():
-        await message.answer("ИИ-консультант не подключён (нужен GROQ_API_KEY).")
-        return
-    status = await message.reply("🤖 Думаю…")
-    await message.bot.send_chat_action(message.chat.id, ChatAction.TYPING)
-    answer = await agent.agent_chat(question)
-    await status.edit_text("🤖 " + html_escape(answer or "Не удалось получить ответ, попробуйте ещё раз.")[:4000],
-                           disable_web_page_preview=True)
-
-
 @dp.message(F.voice | F.audio)
 async def on_voice(message: Message) -> None:
     media = message.voice or message.audio
@@ -284,27 +506,44 @@ async def on_other(message: Message) -> None:
     await message.reply("Пришлите ссылку, текст сообщения, файл, фото или видео — я проверю их на фишинг. /help")
 
 
+async def setup_bot(bot: Bot) -> None:
+    """Команды и описание бота. Вызывается при запуске polling и из scripts/set_webhook.py."""
+    private = [
+        BotCommand(command="start", description="Что умеет бот"),
+        BotCommand(command="help", description="Примеры для проверки"),
+        BotCommand(command="check", description="Проверить ссылку или текст"),
+        BotCommand(command="ask", description="Спросить ИИ-консультанта"),
+        BotCommand(command="about", description="Как работает ИИ"),
+        BotCommand(command="stats", description="Статистика проверок"),
+    ]
+    group = [
+        BotCommand(command="check", description="Проверить сообщение (ответом) или текст"),
+        BotCommand(command="mode", description="Режим защиты чата (админы)"),
+        BotCommand(command="ask", description="Спросить ИИ-консультанта"),
+        BotCommand(command="help", description="Примеры для проверки"),
+    ]
+    await bot.set_my_commands(private)
+    await bot.set_my_commands(private, scope=BotCommandScopeAllPrivateChats())
+    await bot.set_my_commands(group, scope=BotCommandScopeAllGroupChats())
+    await bot.set_my_description(
+        "Anti_Stiller проверяет ссылки, сообщения, файлы, фото, видео и голосовые на фишинг и мошенничество "
+        "с помощью ИИ. Перешлите подозрительное сообщение, добавьте бота в группу или напишите @бот в любом чате."
+    )
+    await bot.set_my_short_description("ИИ-проверка ссылок, файлов и сообщений на фишинг. Работает в группах 🛡")
+
+
 async def main() -> None:
     token = os.getenv("BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit("Не задан BOT_TOKEN (переменная окружения или файл .env)")
     bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
-    await bot.set_my_commands([
-        BotCommand(command="start", description="Что умеет бот"),
-        BotCommand(command="help", description="Примеры для проверки"),
-        BotCommand(command="about", description="Как работает ИИ"),
-        BotCommand(command="ask", description="Спросить ИИ-консультанта"),
-        BotCommand(command="stats", description="Статистика проверок"),
-    ])
-    await bot.set_my_description(
-        "PhishGuard KZ проверяет ссылки, сообщения, файлы, фото и видео на фишинг и мошенничество "
-        "с помощью ИИ. Просто перешлите мне подозрительное сообщение."
-    )
-    await bot.set_my_short_description("ИИ-проверка ссылок, файлов и сообщений на фишинг 🛡")
+    await setup_bot(bot)
     me = await bot.get_me()
-    log.info("Бот @%s запущен. Claude: %s · Агент: %s", me.username, "вкл" if llm.is_enabled() else "выкл",
-             agent.backend_name() or "выкл")
-    await dp.start_polling(bot)
+    log.info("Бот @%s запущен. Claude: %s · Агент: %s · inline: %s · видит все сообщения в группах: %s",
+             me.username, "вкл" if llm.is_enabled() else "выкл", agent.backend_name() or "выкл",
+             "вкл" if me.supports_inline_queries else "выкл (BotFather → /setinline)",
+             "да" if me.can_read_all_group_messages else "нет (privacy mode, нужен админ)")
+    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
 
 
 if __name__ == "__main__":

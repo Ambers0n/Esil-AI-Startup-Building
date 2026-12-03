@@ -24,6 +24,17 @@ async def index(_: web.Request) -> web.FileResponse:
     return web.FileResponse(ROOT / "index.html")
 
 
+STATIC = {".css": "text/css", ".js": "application/javascript", ".svg": "image/svg+xml",
+          ".png": "image/png", ".ico": "image/x-icon", ".webp": "image/webp"}
+
+
+async def static(request: web.Request) -> web.FileResponse:
+    path = (ROOT / request.match_info["file"]).resolve()
+    if path.parent != ROOT or path.suffix not in STATIC or not path.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Content-Type": STATIC[path.suffix]})
+
+
 async def api(request: web.Request) -> web.Response:
     app = APPS.get(request.match_info["name"])
     if app is None:
@@ -51,6 +62,7 @@ def main() -> None:
     app = web.Application(client_max_size=8 * 1024 * 1024)
     app.router.add_get("/", index)
     app.router.add_route("*", "/api/{name}", api)
+    app.router.add_get("/{file}", static)
     web.run_app(app, host="127.0.0.1", port=int(os.getenv("PORT", "8000")))
 
 
