@@ -53,6 +53,15 @@ SUSPICIOUS_TLDS: set[str] = {
     "lat", "bond", "today", "vip", "space", "fun", "store", "pro", "help",
 }
 
+# Файлообменники: сам сервис настоящий, но файл по ссылке мог загрузить кто угодно.
+FILE_HOSTS: set[str] = {
+    "quickshare.samsungcloud.com", "drive.google.com", "drive.usercontent.google.com",
+    "dropbox.com", "dl.dropboxusercontent.com", "mega.nz", "mega.io", "disk.yandex.ru",
+    "disk.yandex.kz", "disk.yandex.com", "yadi.sk", "wetransfer.com", "we.tl", "mediafire.com",
+    "1drv.ms", "onedrive.live.com", "cloud.mail.ru", "files.fm", "gofile.io", "pixeldrain.com",
+    "sendspace.com", "catbox.moe", "transfer.sh", "uploadnow.io", "filetransfer.io", "anonfiles.com",
+}
+
 SHORTENERS: set[str] = {
     "bit.ly", "tinyurl.com", "goo.gl", "t.co", "ow.ly", "is.gd", "buff.ly",
     "cutt.ly", "rebrand.ly", "shorturl.at", "clck.ru", "vk.cc", "tiny.cc",

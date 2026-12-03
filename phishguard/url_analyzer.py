@@ -21,7 +21,7 @@ from urllib.parse import urljoin
 import httpx
 import joblib
 
-from .brands import BRANDS
+from .brands import BRANDS, FILE_HOSTS
 from .url_features import brand_impersonation, feature_vector, features, is_trusted, parse_url, typosquat_target
 from .verdict import Verdict
 
@@ -57,6 +57,11 @@ def _rules(v: Verdict, url: str) -> None:
         v.add(f"Упоминается бренд {b}, но сайт ему не принадлежит", 0.65)
     if f["suspicious_tld"] and not f["is_trusted"]:
         v.add(f"Доменная зона .{p.suffix} часто используется в мошеннических рассылках", 0.25)
+    host = (p.host or "").lower()
+    if any(host == d or host.endswith("." + d) for d in FILE_HOSTS):
+        v.details["file_host"] = True
+        v.add("Ссылка на файлообменник: сам сервис настоящий, но файл по ссылке мог загрузить кто угодно — "
+              "проверьте файл перед открытием (пришлите его мне)", 0.45)
     if f["is_shortener"]:
         v.add("Сокращённая ссылка скрывает настоящий адрес", 0.2)
     if f["has_port"]:

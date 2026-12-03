@@ -41,7 +41,11 @@ SYSTEM_PROMPT = (
     "если в материале есть ссылки или фразы, которые стоит проверить отдельно, вызови инструменты. "
     "Не выдумывай факты о сайтах — опирайся на результаты инструментов.\n"
     "Когда вывод готов, ОБЯЗАТЕЛЬНО вызови инструмент submit_verdict: score (0..1), verdict "
-    "(safe|suspicious|danger), reasons (до 4 коротких причин на русском), advice (одна короткая рекомендация)."
+    "(safe|suspicious|danger), reasons (до 4 коротких причин на русском), advice (одна короткая рекомендация).\n"
+    "В reasons и advice пиши только по-русски: не используй слова safe/suspicious/danger, вместо них — "
+    "«безопасно», «подозрительно», «опасно». Совет должен соответствовать verdict: если советуешь не открывать "
+    "ссылку или файл — verdict не может быть safe. Ссылки на файлообменники (Google Drive, Dropbox, Quick Share, "
+    "MEGA, Яндекс Диск и т.п.) ведут на настоящий сервис, но файл неизвестен — это suspicious, пока файл не проверен."
 )
 
 CHAT_PROMPT = (
@@ -95,6 +99,15 @@ def backend_name() -> str:
     return ""
 
 
+_LEVEL_RU = {"safe": "безопасно", "suspicious": "подозрительно", "danger": "опасно", "dangerous": "опасно"}
+_LEVEL_RE = re.compile(r"\b(safe|suspicious|dangerous|danger)\b", re.IGNORECASE)
+
+
+def _ru_levels(text: str) -> str:
+    """Убрать служебные английские названия уровней из текста для пользователя."""
+    return _LEVEL_RE.sub(lambda m: _LEVEL_RU[m.group(1).lower()], text)
+
+
 def _normalize(data: dict) -> dict | None:
     try:
         score = max(0.0, min(1.0, float(data.get("score", 0.0))))
@@ -106,8 +119,8 @@ def _normalize(data: dict) -> dict | None:
     reasons = data.get("reasons") or []
     if not isinstance(reasons, list):
         reasons = [str(reasons)]
-    return {"score": score, "verdict": verdict, "reasons": [str(r) for r in reasons][:4],
-            "advice": str(data.get("advice", "") or "")}
+    return {"score": score, "verdict": verdict, "reasons": [_ru_levels(str(r)) for r in reasons][:4],
+            "advice": _ru_levels(str(data.get("advice", "") or ""))}
 
 
 def _parse_json(text: str) -> dict | None:

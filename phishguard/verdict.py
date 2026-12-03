@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
+
+# Совет «не открывайте / не переходите…» означает, что вердикт не может быть «безопасно».
+_CAUTION_RE = re.compile(r"не\s+(открыва|переход|скачива|ввод|вводи|устанавлива|запуска|нажима)", re.IGNORECASE)
 
 SAFE, SUSPICIOUS, DANGER = "safe", "suspicious", "danger"
 
@@ -57,8 +61,12 @@ class Verdict:
         self.details["ai_score"] = res["score"]
         if res["score"] > self.score:
             self.score = round(0.5 * self.score + 0.5 * res["score"], 3) if self.score < 0.35 else max(self.score, res["score"] * 0.9)
-        elif res["score"] < 0.2 and self.score < 0.5 and not self.children:
+        elif res["score"] < 0.2 and self.score < 0.5 and not self.children and not self.details.get("file_host"):
             self.score = round((self.score + res["score"]) / 2, 3)
+        # Цвет вердикта не должен спорить с советом агента: «не открывайте» не может идти под «безопасно».
+        cautious = res.get("verdict") in ("suspicious", "danger") or bool(_CAUTION_RE.search(advice))
+        if cautious and self.final_score < 0.35:
+            self.score = max(self.score, 0.4)
 
     def add(self, reason: str, risk: float) -> None:
         """Добавить причину и поднять риск по формуле «вероятностного ИЛИ»."""
