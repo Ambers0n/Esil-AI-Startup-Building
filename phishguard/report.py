@@ -26,6 +26,18 @@ ADVICE = {
 }
 
 
+FILE_HOST_ADVICE = [
+    "Скачивайте файл, только если ждали его от этого человека",
+    "Не открывайте скачанный файл сразу — сначала пришлите его мне на проверку",
+    "Особенно опасны .exe, .apk, .scr, .bat, архивы с паролем и документы, которые просят «включить содержимое»",
+    "Если файл прислал незнакомец, «банк» или «служба поддержки» — лучше не скачивайте вовсе",
+]
+
+
+def _has_file_host(v: Verdict) -> bool:
+    return bool(v.details.get("file_host")) or any(_has_file_host(c) for c in v.children)
+
+
 def _line(v: Verdict) -> str:
     target = escape(v.target if len(v.target) <= 70 else v.target[:67] + "…")
     return f"{ICON[v.level]} {KIND.get(v.kind, v.kind)}: <code>{target}</code> — {v.final_score:.0%}"
@@ -73,5 +85,6 @@ def format_verdict(v: Verdict, ai_enabled: bool = False) -> str:
         out.append(f"\n🤖 <b>ИИ-агент:</b> {escape(v.ai_summary)}")
 
     out.append("\n<b>Что делать:</b>")
-    out += [f"✅ {a}" for a in ADVICE[lvl]]
+    advice = FILE_HOST_ADVICE if lvl == SUSPICIOUS and _has_file_host(v) else ADVICE[lvl]
+    out += [f"✅ {a}" for a in advice]
     return "\n".join(out)[:4000]

@@ -54,12 +54,34 @@ SUSPICIOUS_TLDS: set[str] = {
 }
 
 # Файлообменники: сам сервис настоящий, но файл по ссылке мог загрузить кто угодно.
-FILE_HOSTS: set[str] = {
-    "quickshare.samsungcloud.com", "drive.google.com", "drive.usercontent.google.com",
-    "dropbox.com", "dl.dropboxusercontent.com", "mega.nz", "mega.io", "disk.yandex.ru",
-    "disk.yandex.kz", "disk.yandex.com", "yadi.sk", "wetransfer.com", "we.tl", "mediafire.com",
-    "1drv.ms", "onedrive.live.com", "cloud.mail.ru", "files.fm", "gofile.io", "pixeldrain.com",
-    "sendspace.com", "catbox.moe", "transfer.sh", "uploadnow.io", "filetransfer.io", "anonfiles.com",
+# Значение — название сервиса и его разработчик для пояснения пользователю.
+FILE_HOSTS: dict[str, str] = {
+    "quickshare.samsungcloud.com": "Quick Share (Samsung)",
+    "drive.google.com": "Google Диск (Google)",
+    "drive.usercontent.google.com": "Google Диск (Google)",
+    "dropbox.com": "Dropbox",
+    "dl.dropboxusercontent.com": "Dropbox",
+    "mega.nz": "MEGA",
+    "mega.io": "MEGA",
+    "disk.yandex.ru": "Яндекс Диск (Яндекс)",
+    "disk.yandex.kz": "Яндекс Диск (Яндекс)",
+    "disk.yandex.com": "Яндекс Диск (Яндекс)",
+    "yadi.sk": "Яндекс Диск (Яндекс)",
+    "wetransfer.com": "WeTransfer",
+    "we.tl": "WeTransfer",
+    "mediafire.com": "MediaFire",
+    "1drv.ms": "OneDrive (Microsoft)",
+    "onedrive.live.com": "OneDrive (Microsoft)",
+    "cloud.mail.ru": "Облако Mail.ru (VK)",
+    "files.fm": "Files.fm",
+    "gofile.io": "Gofile",
+    "pixeldrain.com": "Pixeldrain",
+    "sendspace.com": "SendSpace",
+    "catbox.moe": "Catbox",
+    "transfer.sh": "transfer.sh",
+    "uploadnow.io": "UploadNow",
+    "filetransfer.io": "FileTransfer.io",
+    "anonfiles.com": "AnonFiles",
 }
 
 SHORTENERS: set[str] = {

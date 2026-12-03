@@ -43,3 +43,11 @@ def test_level_words_translated():
     assert res["reasons"] == ["анализ пометил как безопасно, но опасно"]
     assert res["advice"] == "это подозрительно"
     assert res["verdict"] == "safe"  # служебное поле не трогаем
+
+
+def test_file_host_explanation_names_service():
+    from phishguard.report import format_verdict
+    v = analyze_url("https://quickshare.samsungcloud.com/x", online=False)
+    assert v.details["file_host"] == "Quick Share (Samsung)"
+    assert any("официальная" in r for r in v.reasons)
+    assert "пришлите его мне на проверку" in format_verdict(v)
