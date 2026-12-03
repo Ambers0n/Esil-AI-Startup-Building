@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
       rel="stylesheet"
     />
-    <!-- Mint accent #6ee7c8 is defined in style.css. -->
+    <!-- Violet accent #a98aff is defined in style.css. -->
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -81,120 +81,89 @@
       <section class="page on" data-page="home">
         <div class="wrap">
           <div class="hero">
+            <svg class="hero-satellite" viewBox="0 0 1000 1000" aria-hidden="true">
+              <defs>
+                <linearGradient id="arrayFace" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#265366" /><stop offset=".42" stop-color="#102b3b" /><stop offset="1" stop-color="#07141f" /></linearGradient>
+                <linearGradient id="arrayTop" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a4c0ba" /><stop offset="1" stop-color="#486a6b" /></linearGradient>
+                <linearGradient id="busTop" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#e0d7b7" /><stop offset=".35" stop-color="#87978b" /><stop offset="1" stop-color="#344744" /></linearGradient>
+                <linearGradient id="busFront" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#70857b" /><stop offset="1" stop-color="#172421" /></linearGradient>
+                <linearGradient id="busSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#52645c" /><stop offset="1" stop-color="#0c1415" /></linearGradient>
+                <linearGradient id="foil" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#856d42" /><stop offset=".45" stop-color="#e3c98b" /><stop offset="1" stop-color="#927847" /></linearGradient>
+                <radialGradient id="lens"><stop stop-color="#ffffff" /><stop offset=".22" stop-color="#e4d5ff" /><stop offset=".68" stop-color="#a98aff" /><stop offset="1" stop-color="#4c2d80" /></radialGradient>
+                <pattern id="cells" width="34" height="30" patternUnits="userSpaceOnUse"><path d="M34 0H0V30" fill="none" stroke="#b9a5ff" stroke-opacity=".48" stroke-width="1.4" /></pattern><clipPath id="arrayPanelsClip"><path d="M75 420 360 360v230L75 650zm565-42 285 60v230l-285-60z" /></clipPath>
+                <filter id="lensGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+              </defs>
+              <g class="satellite-orbit" transform="rotate(-28 500 500)"><ellipse cx="500" cy="500" rx="455" ry="174" /><path d="M73 462q47-86 144-111" /><circle cx="224" cy="349" r="9" /></g>
+              <g class="satellite-spin">
+                <g transform="rotate(-45 500 500)">
+                  <g class="satellite-array">
+                    <path class="satellite-array-depth" d="M75 420 360 360l18 18v230l-285 60-18-18zm565-42 18-18 285 60v230l-18 18-285-60z" />
+                    <path class="satellite-array-face" d="M75 420 360 360v230L75 650zm565-42 285 60v230l-285-60z" />
+                    <path class="satellite-array-grid" d="M75 420 360 360v230L75 650zm565-42 285 60v230l-285-60z" />
+                    <path class="satellite-array-top" d="m75 420 285-60 18 18-285 60zm565-42 285 60-18 18-285-60z" />
+                    <path class="satellite-array-side" d="m360 360 18 18v230l-18-18zm280 18 18-18v230l-18 18z" />
+                    <path class="satellite-array-ribs" clip-path="url(#arrayPanelsClip)" d="M110 413v230m35-238v230m35-237v230m35-238v230m35-237v230m35-238v230m35-237v230m-280-194 285-60m-285 90 285-60m-285 90 285-60m-285 90 285-60m-285 90 285-60m-285 90 285-60m-285 90 285-60m315-62v230m35-222v230m35-215v230m35-208v230m35-200v230m35-193v230m35-185v230m-267-188 285 60m-285-30 285 60m-285-30 285 60m-285-30 285 60m-285-30 285 60m-285-30 285 60m-285-30 285 60" />
+                    <path class="satellite-array-frame" d="M75 420 360 360l18 18v230L75 668zm565-42 18-18 285 60v230l-303-60z" />
+                    <path class="satellite-array-shine" d="m91 421 258-54m-250 68 242-51m301-26 258 54m-250-39 242 51" />
+                    <g class="satellite-array-bolts"><circle cx="92" cy="423" r="5"/><circle cx="358" cy="367" r="5"/><circle cx="92" cy="645" r="5"/><circle cx="358" cy="589" r="5"/><circle cx="656" cy="367" r="5"/><circle cx="908" cy="421" r="5"/><circle cx="656" cy="589" r="5"/><circle cx="908" cy="645" r="5"/></g>
+                  </g>
+                  <path class="satellite-boom" d="M378 488h64m116 0h82M500 346v83m0 132v84" />
+                  <path class="satellite-boom-gold" d="M394 471h39v34h-39zm173 0h39v34h-39zM483 374h34v42h-34zm0 249h34v34h-34z" />
+                  <path class="satellite-bus-depth" d="M425 430 500 382l79 47v138l-79 47-75-45V476z" transform="translate(0 19)" />
+                  <path class="satellite-bus" d="M425 430 500 382l79 47v138l-79 47-75-45V476z" />
+                  <path class="satellite-bus-top" d="m425 430 75-48 79 47-79 50z" />
+                  <path class="satellite-bus-front" d="m425 430 75 49v135l-75-45z" />
+                  <path class="satellite-bus-side" d="m500 479 79-50v138l-79 47z" />
+                  <path class="satellite-foil" d="m425 430 75-48v13l-66 43zm0 129 75 45v-13l-66-41zm154-130-13 8v128l13-8z" />
+                  <path class="satellite-hatches" d="m442 458 38 24v49l-38-23zm0 61 38 23v37l-38-23z" />
+                  <circle class="satellite-fastener" cx="450" cy="466" r="4"/><circle class="satellite-fastener" cx="472" cy="480" r="4"/><circle class="satellite-fastener" cx="450" cy="531" r="4"/><circle class="satellite-fastener" cx="472" cy="545" r="4"/>
+                  <path class="satellite-circuit" d="m452 496 17 11v12m-17 25 17 10v-9m45-135 21-13m-19 20 19-12m16 96 25-16m-25 23 25-16" />
+                  <path class="satellite-radiator" d="M548 486h18v7h-18zm0 12h18v7h-18zm0 12h18v7h-18zm0 12h18v7h-18zm0 12h18v7h-18zm0 12h18v7h-18z" />
+                  <path class="satellite-mark" d="M535 564h31"/><text class="satellite-label" x="537" y="559">AS-01</text>
+                  <circle class="satellite-camera-ring" cx="546" cy="462" r="27"/><circle class="satellite-camera" cx="546" cy="462" r="17" filter="url(#lensGlow)"/><circle class="satellite-camera-inner" cx="546" cy="462" r="8"/>
+                  <path class="satellite-antenna" d="M500 385V304m0-20v-33m-82 180-35-19m199 0 35-19m-117 325v34m-12 0h24" />
+                  <path class="satellite-dish" d="M437 277q63-89 126 0l-17 33q-46 30-92 0z" />
+                  <path class="satellite-dish-rib" d="m447 278 53 29 53-29m-84-53 31 82m21-82-21 82m0-88v88" />
+                  <circle class="satellite-feed" cx="500" cy="306" r="9" />
+                  <path class="satellite-boom" d="M492 314 500 348l8-34" />
+                  <path class="satellite-thruster" d="m468 611-13 33 21-8 24 14 24-14 21 8-13-33" />
+                  <path class="satellite-thruster-rib" d="m463 622 26 17m48-17-26 17m-10-16v17" />
+                  <g class="satellite-bits"><circle cx="389" cy="432" r="5"/><circle cx="611" cy="432" r="5"/><circle cx="389" cy="548" r="5"/><circle cx="611" cy="548" r="5"/></g>
+                </g>
+              </g>
+            </svg>
             <p class="eyebrow">ЗАЩИТА ОТ ФИШИНГА ДЛЯ КАЖДОГО</p>
             <h1>
-              Проверьте, прежде<br />чем <span class="serif">доверять</span>
+              Сначала проверьте,<br />потом <span class="serif">доверяйте</span>
             </h1>
-            <p class="lede">
-              Ссылки, сообщения, файлы и изображения. Показываем признаки риска
-              и объясняем следующий безопасный шаг.
-            </p>
+            <p class="lede">Проверяйте ссылки и сообщения.<br />Мы покажем признаки риска и подскажем, что делать дальше.</p>
             <div class="actions">
               <a class="btn primary" href="#checker"
-                >Проверить сейчас <svg><use href="#arrow" /></svg></a>
+                >Начать проверку <svg><use href="#arrow" /></svg></a>
             </div>
           </div>
-          <div class="checker" id="checker">
-            <aside class="side">
-              <h3>ЧТО ПРОВЕРИТЬ</h3>
-              <button class="mode active" data-mode="text">
-                <svg><use href="#link" /></svg>Ссылка или текст</button
-              ><button class="mode" data-mode="file">
-                <svg><use href="#file" /></svg>Файл, фото или видео</button
-              ><button class="mode" data-mode="ask">
-                <svg><use href="#bot" /></svg>Спросить ИИ
-              </button>
-              <h3 style="margin-top: 24px">ПРИМЕРЫ</h3>
-              <div class="examples">
-                <button class="example" data-example="http://kaspl.kz/login">
-                  Подделка сайта</button
-                ><button
-                  class="example"
-                  data-example="Мама, это мой новый номер. Срочно переведи деньги, позже объясню."
-                >
-                  Новый номер</button
-                ><button
-                  class="example"
-                  data-example="Вам положена выплата. Подтвердите данные карты по ссылке"
-                >
-                  Фальшивая выплата</button
-                ><button class="example" data-example="https://kaspi.kz">
-                  Официальный сайт
-                </button>
-              </div>
-            </aside>
-            <div class="workspace">
-              <div class="workhead">
-                <strong id="worktitle">Проверка ссылки или сообщения</strong
-                ><span class="tag" id="backendstatus">Проверка доступна</span>
-              </div>
-              <div class="panel active" data-panel="text">
-                <textarea
-                  class="field"
-                  id="checkvalue"
-                  placeholder="Вставьте ссылку или текст подозрительного сообщения"
-                  aria-label="Ссылка или текст для проверки"
-                ></textarea>
-              </div>
-              <div class="panel" data-panel="file">
-                <label class="upload"
-                  ><svg><use href="#file" /></svg
-                  ><strong>Выберите файл для проверки</strong
-                  ><span class="small"
-                    >Файлы, изображения или видео до 4 МБ</span
-                  ><input id="uploadfile" type="file" accept="*/*"
-                /></label>
-                <p class="small" id="filename"></p>
-              </div>
-              <div class="panel" data-panel="ask">
-                <div class="chatlog" id="chatlog">
-                  <div class="bubble">
-                    Опишите ситуацию. Например: «Я ввёл данные карты на
-                    подозрительном сайте. Что делать?»
-                  </div>
-                </div>
-                <form class="chatrow" id="askform">
-                  <input
-                    id="question"
-                    autocomplete="off"
-                    placeholder="Ваш вопрос о безопасности"
-                    aria-label="Ваш вопрос"
-                  /><button class="btn primary" type="submit">
-                    Спросить <svg><use href="#arrow" /></svg>
-                  </button>
-                </form>
-              </div>
-              <div class="checks" id="checkcontrols">
-                <label
-                  ><input type="checkbox" id="useagent" checked /> Добавить
-                  мнение ИИ-агента</label
-                ><button class="btn primary" id="checkbutton">Проверить</button>
-              </div>
-              <div class="err" id="error" role="status"></div>
-              <div class="result" id="result" aria-live="polite"></div>
-            </div>
-          </div>
+          
           <div class="kpis">
             <article class="kpi">
               <div class="kpi-top"><span class="kpi-ico"><svg><use href="#link" /></svg></span><span class="kpi-k">ССЫЛКИ</span></div>
-              <b class="kpi-v" data-count="99.6" data-dec="1">99,6<small>%</small></b>
+              <b class="kpi-v">99,6<small>%</small></b>
               <p>точность ML-модели на тестовой выборке</p>
               <span class="kpi-bar"><i style="--w: 99.6%"></i></span>
             </article>
             <article class="kpi">
               <div class="kpi-top"><span class="kpi-ico"><svg><use href="#message" /></svg></span><span class="kpi-k">СООБЩЕНИЯ</span></div>
-              <b class="kpi-v" data-count="85.3" data-dec="1">85,3<small>%</small></b>
+              <b class="kpi-v">85,3<small>%</small></b>
               <p>точность на шаблонах, которых модель не видела</p>
               <span class="kpi-bar"><i style="--w: 85.3%"></i></span>
             </article>
             <article class="kpi">
               <div class="kpi-top"><span class="kpi-ico"><svg><use href="#layers" /></svg></span><span class="kpi-k">ЧТО ПРОВЕРЯЕМ</span></div>
-              <b class="kpi-v" data-count="6">6<small>типов</small></b>
+              <b class="kpi-v">6<small>типов</small></b>
               <div class="kpi-tags"><span>ссылки</span><span>текст</span><span>файлы</span><span>фото</span><span>видео</span><span>голос</span></div>
             </article>
             <article class="kpi">
               <div class="kpi-top"><span class="kpi-ico"><svg><use href="#globe" /></svg></span><span class="kpi-k">ЯЗЫКИ</span></div>
-              <b class="kpi-v" data-count="3">3<small>языка</small></b>
+              <b class="kpi-v">3<small>языка</small></b>
               <div class="kpi-tags"><span>русский</span><span>қазақша</span><span>english</span></div>
             </article>
           </div>
@@ -243,59 +212,128 @@
                 </p>
               </article>
             </div>
-          </div>
         </div>
+        <div class="checker" id="checker">
+            <aside class="side">
+              <h3>ЧТО ПРОВЕРИТЬ</h3>
+              <button class="mode active" data-mode="text">
+                <svg><use href="#link" /></svg>Ссылка или текст</button
+              ><button class="mode" data-mode="file">
+                <svg><use href="#file" /></svg>Файл, фото или видео</button
+              ><button class="mode" data-mode="ask">
+                <svg><use href="#bot" /></svg>Спросить ИИ
+              </button>
+              <h3 style="margin-top: 24px">ПРИМЕРЫ</h3>
+              <div class="examples">
+                <button class="example" data-example="http://kaspl.kz/login">
+                  Подделка сайта</button
+                ><button
+                  class="example"
+                  data-example="Мама, это мой новый номер. Срочно переведи деньги, позже объясню."
+                >
+                  Новый номер</button
+                ><button
+                  class="example"
+                  data-example="Вам положена выплата. Подтвердите данные карты по ссылке"
+                >
+                  Фальшивая выплата</button
+                ><button class="example" data-example="https://kaspi.kz">
+                  Официальный сайт
+                </button>
+              </div>
+            </aside>
+            <div class="workspace">
+              <div class="workhead">
+                <strong id="worktitle">Проверка ссылки или сообщения</strong
+                ><span class="tag" id="backendstatus">Проверяем API…</span>
+              </div>
+              <div class="panel active" data-panel="text">
+                <textarea
+                  class="field"
+                  id="checkvalue"
+                  placeholder="Вставьте ссылку или текст подозрительного сообщения"
+                  aria-label="Ссылка или текст для проверки"
+                ></textarea>
+              </div>
+              <div class="panel" data-panel="file">
+                <label class="upload"
+                  ><svg><use href="#file" /></svg
+                  ><strong>Выберите файл для проверки</strong
+                  ><span class="small"
+                    >Файлы, изображения или видео до 4 МБ</span
+                  ><input id="uploadfile" type="file" accept="*/*"
+                /></label>
+                <p class="small" id="filename"></p>
+              </div>
+              <div class="panel" data-panel="ask">
+                <div class="chatlog" id="chatlog">
+                  <div class="bubble">
+                    Опишите ситуацию. Например: «Я ввёл данные карты на
+                    подозрительном сайте. Что делать?»
+                  </div>
+                </div>
+                <form class="chatrow" id="askform">
+                  <input
+                    id="question"
+                    autocomplete="off"
+                    placeholder="Ваш вопрос о безопасности"
+                    aria-label="Ваш вопрос"
+                  /><button class="btn primary" type="submit">
+                    Спросить <svg><use href="#arrow" /></svg>
+                  </button>
+                </form>
+              </div>
+              <div class="checks" id="checkcontrols">
+                <label
+                  ><input type="checkbox" id="useagent" checked /> Добавить
+                  мнение ИИ-агента</label
+                ><button class="btn primary" id="checkbutton">Проверить</button>
+              </div>
+              <div class="err" id="error" role="status"></div>
+              <div class="result" id="result" aria-live="polite"></div>
+            </div>
+          </div>
         <div class="section">
           <div class="wrap">
             <div class="sectionhead">
               <div>
-                <p class="eyebrow">02 — КАК УСТРОЕНО</p>
                 <h2>
                   Проверка от адреса<br />до <span class="serif">совета</span>
                 </h2>
               </div>
             </div>
-            <div class="bento">
-              <article class="card">
-                <p class="eyebrow">АГЕНТ</p>
+            <div class="method-grid">
+              <article class="method-step">
+                <p class="eyebrow"><span>01</span> / АГЕНТ</p>
                 <h3>Инструменты проверки</h3>
-                <p>
-                  Groq агент может вызвать проверку ссылки или текста, а затем
-                  обобщить найденные сигналы.
-                </p>
+                <p>Groq-агент может вызвать проверку ссылки или текста, а затем обобщить найденные сигналы.</p>
               </article>
-              <article class="card">
-                <p class="eyebrow">ТИПЫ ДАННЫХ</p>
-                <h3>Ссылка · текст · файл · фото · видео · голос</h3>
-                <p>Файл анализируется статически и не запускается.</p>
+              <article class="method-step">
+                <p class="eyebrow"><span>02</span> / ДАННЫЕ</p>
+                <h3>Ссылка, текст, файл</h3>
+                <p>Фото, видео и голос тоже можно проверить. Файл анализируется статически и не запускается.</p>
               </article>
-              <article class="card">
-                <p class="eyebrow">МОДЕЛИ</p>
-                <h3>Gradient Boosting · TF-IDF + LogReg</h3>
-                <p>И плюс vision и Whisper при настроенном ИИ-агенте.</p>
+              <article class="method-step">
+                <p class="eyebrow"><span>03</span> / МОДЕЛИ</p>
+                <h3>Boosting · TF-IDF</h3>
+                <p>Gradient Boosting и логистическая регрессия; vision и Whisper — при настроенном ИИ-агенте.</p>
               </article>
-              <article class="card">
-                <p class="eyebrow">БЕЗОПАСНЫЙ ШАГ</p>
-                <h3>
-                  Перейти по ссылке? <span class="serif">Не переходить</span>
-                </h3>
-                <p>
-                  Если источник неожиданен, откройте официальный сайт вручную
-                  или уточните у отправителя по другому каналу.
-                </p>
+              <article class="method-step">
+                <p class="eyebrow"><span>04</span> / ДЕЙСТВИЕ</p>
+                <h3>Сначала проверьте источник</h3>
+                <p>Не переходите по неожиданной ссылке. Откройте официальный сайт вручную или уточните у отправителя.</p>
               </article>
-              <article class="card wide">
-                <p class="eyebrow">КОНВЕЙЕР ПРОВЕРКИ</p>
-                <h3>Сигналы · риск · причины · рекомендации</h3>
-                <p>
-                  Вложенная опасная ссылка повышает риск файла или сообщения.
-                  Итоговый отчёт показывает, что именно сработало.
-                </p>
-              </article>
+              <div class="method-flow">
+                <p class="eyebrow">КАК СОБИРАЕТСЯ РЕЗУЛЬТАТ</p>
+                <div class="flow-steps"><span>Сигналы</span><i></i><span>Оценка риска</span><i></i><span>Причины</span><i></i><span>Рекомендация</span></div>
+                <p class="flow-note">Опасная ссылка внутри файла или сообщения повышает общий риск. В отчёте видно, какие признаки повлияли на вывод.</p>
+              </div>
             </div>
           </div>
+          </div>
         </div>
-        <div class="section">
+        
+        <div class="section cta-section">
           <div class="wrap">
             <div class="cta">
               <p class="eyebrow">НАЧНИТЕ С ПРОВЕРКИ</p>
@@ -309,7 +347,6 @@
                   >Проверить сейчас <svg><use href="#arrow" /></svg></a>
               </div>
             </div>
-          </div>
         </div>
       </section>
       <section class="page" data-page="resources">
@@ -412,7 +449,6 @@
                 <a class="btn ghost" href="#home" data-open-ask>Спросить ИИ</a>
               </article>
             </div>
-          </div>
         </div>
       </section>
       <section class="page" data-page="changelog">
@@ -476,8 +512,8 @@
     <footer class="footer">
       <div class="wrap footerin">
         <a class="brand" href="#home"
-          ><svg><use href="#shield" /></svg>Anti_Stiller</a
-        ><span>Esil AI: Startup Building · Aset и Nura</span
+          >Anti_Stiller</a
+        ><span>Сделали Axor, Nura и Aset</span
         ><a
           href="https://github.com/Ambers0n/Esil-AI-Startup-Building"
           target="_blank"
@@ -493,23 +529,99 @@
         const $ = (s, p = document) => p.querySelector(s),
           $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
         const pages = $$(".page");
-        function route() {
-          let id = location.hash.slice(1) || "home";
-          // Якорь внутри страницы (например, #checker): показываем её и прокручиваем к блоку.
-          const anchor = pages.some((p) => p.dataset.page === id)
-            ? null
-            : document.getElementById(id);
-          if (anchor) id = anchor.closest(".page")?.dataset.page || "home";
-          if (!pages.some((p) => p.dataset.page === id)) id = "home";
-          pages.forEach((p) => p.classList.toggle("on", p.dataset.page === id));
-          $$("[data-nav]").forEach((a) =>
-            a.classList.toggle("active", a.dataset.nav === id),
-          );
-          if (anchor) anchor.scrollIntoView({ block: "start" });
-          else window.scrollTo(0, 0);
+        function setupScrollReveal() {
+          const selector = [
+            ".hero .lede", ".hero .actions", ".checker", ".kpis > *",
+            ".sectionhead", ".grid3 > *", ".method-grid > *", ".plans > *",
+            ".articles > *", ".timeline > *", ".quote-section .wrap", ".cta", ".footerin",
+          ].join(",");
+          const targets = $$(selector);
+          $$(".kpis, .grid3, .method-grid, .plans, .articles, .timeline").forEach((group) => {
+            const children = Array.from(group.children);
+            children.forEach((child, index) => {
+              child.style.setProperty("--reveal-delay", `${(children.length - 1 - index) * 70}ms`);
+            });
+          });
+          targets.forEach((element) => element.classList.add("scroll-reveal"));
+          if (!("IntersectionObserver" in window)) {
+            targets.forEach((element) => element.classList.add("is-visible"));
+            return;
+          }
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            });
+          }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+          targets.forEach((element) => observer.observe(element));
         }
-        window.addEventListener("hashchange", route);
-        route();
+        function prepareLetterFlow() {
+          if (document.body.dataset.letterFlowReady) return;
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (
+              !node.nodeValue.trim() ||
+              node.parentElement.closest("svg, script, style, textarea, input, select")
+            ) continue;
+            nodes.push(node);
+          }
+          nodes.forEach((node) => {
+            const fragment = document.createDocumentFragment();
+            let word = null;
+            Array.from(node.nodeValue).forEach((character) => {
+              if (character.trim() === "") {
+                fragment.append(document.createTextNode(character));
+                word = null;
+                return;
+              }
+              if (!word) {
+                word = document.createElement("span");
+                word.className = "site-word";
+                fragment.append(word);
+              }
+              const glyph = document.createElement("span");
+              glyph.className = "site-glyph";
+              glyph.textContent = character;
+              word.append(glyph);
+            });
+            node.replaceWith(fragment);
+          });
+          document.body.dataset.letterFlowReady = "true";
+        }
+        function playLetterFlow() {
+          prepareLetterFlow();
+          document.body.classList.remove("letter-flow");
+          void document.body.offsetWidth;
+          document.body.classList.add("letter-flow");
+        }
+        function route(scrollToAnchor = true) {
+          const hash = location.hash.slice(1) || "home";
+          const page = pages.find((p) => p.dataset.page === hash);
+          const anchor = document.getElementById(hash);
+          const pageId = page?.dataset.page || anchor?.closest(".page")?.dataset.page || "home";
+          pages.forEach((p) => p.classList.toggle("on", p.dataset.page === pageId));
+          playLetterFlow();
+          $$("[data-nav]").forEach((a) =>
+            a.classList.toggle("active", a.dataset.nav === pageId),
+          );
+          if (!scrollToAnchor) {
+            window.scrollTo(0, 0);
+            if (!page && anchor) history.replaceState(null, "", "#home");
+          } else if (page || hash === "home") {
+            window.scrollTo(0, 0);
+          } else {
+            requestAnimationFrame(() =>
+              anchor?.scrollIntoView({ behavior: "smooth", block: "start" }),
+            );
+          }
+        }
+        setupScrollReveal();
+        window.addEventListener("hashchange", () => route(true));
+        route(false);
+        if (!("IntersectionObserver" in window)) $(".kpis")?.classList.add("no-reveal");
 
         // Меню прячется при прокрутке вниз и возвращается при прокрутке вверх.
         const nav = $(".nav");
@@ -524,39 +636,6 @@
           },
           { passive: true },
         );
-
-        // Карточки с цифрами: счётчик и полоски запускаются, когда блок появился на экране.
-        const kpis = $(".kpis");
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        function countUp(el) {
-          const to = parseFloat(el.dataset.count),
-            dec = +(el.dataset.dec || 0),
-            unit = el.querySelector("small"),
-            num = document.createTextNode("");
-          el.firstChild.replaceWith(num);
-          const show = (v) =>
-            (num.textContent = v.toFixed(dec).replace(".", ","));
-          if (reduce) return show(to);
-          const t0 = performance.now();
-          (function step(t) {
-            const k = Math.min(1, (t - t0) / 1100);
-            show(to * (1 - Math.pow(1 - k, 3)));
-            if (k < 1) requestAnimationFrame(step);
-          })(t0);
-          return unit;
-        }
-        if (kpis && "IntersectionObserver" in window) {
-          const io = new IntersectionObserver(
-            (es) => {
-              if (!es.some((e) => e.isIntersecting)) return;
-              kpis.classList.add("in");
-              $$("[data-count]", kpis).forEach(countUp);
-              io.disconnect();
-            },
-            { threshold: 0.3 },
-          );
-          io.observe(kpis);
-        } else if (kpis) kpis.classList.add("in");
         let mode = "text",
           picked = null;
         const titles = {
@@ -786,14 +865,20 @@
           );
         });
         fetch("/api/ask")
-          .then((r) => r.json())
+          .then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+          })
           .then((d) => {
             $("#serviceStatus").textContent = d.enabled
               ? `ИИ-консультант активен · ${d.backend || "API работает"}`
               : "API работает · ИИ-консультант не настроен";
+            $("#backendstatus").textContent = "API отвечает";
           })
           .catch(() => {
             $("#serviceStatus").textContent = "API пока недоступен";
+            $("#backendstatus").textContent =
+              location.protocol === "file:" ? "Нужен API-сервер" : "API недоступен";
           });
       })();
     </script>
