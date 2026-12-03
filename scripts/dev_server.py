@@ -21,7 +21,7 @@ APPS = {name: importlib.import_module(f"api.{name}").app for name in ("check", "
 
 
 async def index(_: web.Request) -> web.FileResponse:
-    return web.FileResponse(ROOT / "index.html")
+    return web.FileResponse(ROOT / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 STATIC = {".css": "text/css", ".js": "application/javascript", ".svg": "image/svg+xml",
@@ -32,7 +32,7 @@ async def static(request: web.Request) -> web.FileResponse:
     path = (ROOT / request.match_info["file"]).resolve()
     if path.parent != ROOT or path.suffix not in STATIC or not path.is_file():
         raise web.HTTPNotFound()
-    return web.FileResponse(path, headers={"Content-Type": STATIC[path.suffix]})
+    return web.FileResponse(path, headers={"Content-Type": STATIC[path.suffix], "Cache-Control": "no-cache"})
 
 
 async def api(request: web.Request) -> web.Response:

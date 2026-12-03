@@ -1060,3 +1060,168 @@ p {
     width: var(--w);
   }
 }
+
+/* ================= мобильная адаптация ================= */
+html,
+body {
+  overflow-x: clip; /* спутник и декоративные слои не создают горизонтальную прокрутку */
+}
+/* окно проверки стоит вне .wrap — даём ему такие же поля, как у остального контента */
+.checker {
+  width: calc(100% - 48px);
+}
+/* поиск в «Памятках»: иконка внутри поля */
+label:has(> #resourceSearch) {
+  position: relative;
+  display: block;
+  width: min(560px, 100%);
+  margin: 24px auto 0;
+}
+label:has(> #resourceSearch) > svg {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dim);
+  pointer-events: none;
+}
+label:has(> #resourceSearch) .search {
+  width: 100%;
+  margin-top: 0;
+  padding-left: 46px;
+}
+
+@media (max-width: 800px) {
+  .nav {
+    height: 58px;
+  }
+  .checker {
+    margin-top: 36px;
+  }
+  .side {
+    padding: 14px 12px;
+  }
+  .side h3 {
+    margin: 6px 6px 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .checker {
+    width: calc(100% - 32px);
+    border-radius: 16px;
+  }
+  .links {
+    gap: 22px;
+    font-size: 13px;
+  }
+  .hero {
+    padding: 44px 0 36px;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 10.6vw, 42px);
+    line-height: 1.04;
+  }
+  .hero .lede br {
+    display: none;
+  }
+  .actions .btn {
+    width: 100%;
+    max-width: 340px;
+  }
+  .kpis {
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .kpi {
+    padding: 18px;
+    gap: 10px;
+  }
+  .kpi b.kpi-v {
+    font-size: 36px;
+  }
+  /* режимы проверки — в одну строку с горизонтальной прокруткой, примеры — сеткой 2×2 */
+  .side > h3:first-child {
+    display: none;
+  }
+  .side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .side .mode {
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+  }
+  .side .mode svg {
+    width: 15px;
+    height: 15px;
+  }
+  .side > h3 {
+    flex-basis: 100%;
+    margin: 10px 4px 2px !important;
+  }
+  .examples {
+    flex-basis: 100%;
+  }
+  .workspace {
+    padding: 16px 14px 18px;
+  }
+  /* iOS не приближает страницу при фокусе, если шрифт поля не меньше 16px */
+  .field,
+  .chatrow input,
+  .search {
+    font-size: 16px;
+  }
+  .field {
+    min-height: 118px;
+  }
+  .checks {
+    gap: 12px;
+  }
+  .checks .btn,
+  .chatrow .btn {
+    width: 100%;
+  }
+  .chatrow {
+    flex-direction: column;
+  }
+  .result {
+    padding: 14px;
+  }
+  .section {
+    padding: 52px 0;
+  }
+  /* «как собирается результат» — шаги столбиком */
+  .flow-steps {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .flow-steps i {
+    flex: none;
+    width: 1px;
+    height: 10px;
+    min-width: 0;
+    margin-left: 10px;
+  }
+  .cta h2 {
+    font-size: 34px;
+  }
+  .footerin {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .links {
+    gap: 14px;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+}
