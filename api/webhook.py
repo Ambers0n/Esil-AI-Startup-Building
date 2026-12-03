@@ -21,6 +21,9 @@ from aiogram.enums import ParseMode  # noqa: E402
 from aiogram.types import Update  # noqa: E402
 
 from bot import dp  # noqa: E402
+from phishguard.text_analyzer import warmup_in_background  # noqa: E402
+
+warmup_in_background()  # модели грузятся в фоне при холодном старте функции
 
 
 def webhook_secret(token: str) -> str:

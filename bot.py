@@ -536,6 +536,8 @@ async def main() -> None:
     token = os.getenv("BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit("Не задан BOT_TOKEN (переменная окружения или файл .env)")
+    from phishguard.text_analyzer import warmup_in_background
+    warmup_in_background()
     bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     await setup_bot(bot)
     me = await bot.get_me()

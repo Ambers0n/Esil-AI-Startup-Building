@@ -130,3 +130,9 @@ async def app(scope, receive, send):  # ASGI
     result = v.to_dict()
     result["agent"] = agent.backend_name() if req.get("agent") and agent.is_enabled() else None
     await _respond(send, 200, result)
+
+
+# Модели грузятся в фоне сразу при старте функции, пока Vercel принимает первый запрос.
+from phishguard.text_analyzer import warmup_in_background  # noqa: E402
+
+warmup_in_background()

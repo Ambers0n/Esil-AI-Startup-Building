@@ -22,12 +22,7 @@ html {
 }
 body {
   margin: 0;
-  background-color: var(--bg);
-  background-image: linear-gradient(180deg, rgba(7, 9, 10, 0.2), rgba(7, 9, 10, 0.42)), url("./site-background-moon.jpg");
-  background-position: center;
-  background-size: cover;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background: transparent;
   color: var(--ink);
   font: 15px/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -59,6 +54,15 @@ svg {
   max-width: 1200px;
   margin: auto;
   padding: 0 24px;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(7, 9, 10, 0.2), rgba(7, 9, 10, 0.42)), url("./site-background-moon.jpg") center / cover no-repeat;
+  pointer-events: none;
+  transform: translateZ(0);
 }
 .nav {
   height: 69px;
@@ -166,8 +170,11 @@ body.letter-flow .site-glyph {
   color: var(--mint);
   opacity: 0.56;
   perspective: 900px;
-  filter: drop-shadow(12px 18px 0 rgba(0, 0, 0, 0.72)) drop-shadow(22px 32px 18px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(12px 18px 0 rgba(0, 0, 0, 0.72));
   pointer-events: none;
+}
+.hero-satellite.paused .satellite-spin {
+  animation-play-state: paused;
 }
 .satellite-spin {
   transform-origin: 500px 500px;
@@ -545,9 +552,10 @@ input:focus {
   box-shadow: 0 5px 18px rgba(169, 138, 255, 0.12);
 }
 @keyframes feature-icon-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); filter: drop-shadow(0 0 0 transparent); }
-  50% { transform: translateY(-2px) rotate(4deg); filter: drop-shadow(0 2px 4px rgba(169, 138, 255, 0.2)); }
-}.method-grid {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(4deg); }
+}
+.method-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--line);
@@ -934,8 +942,7 @@ p {
   padding: 22px;
   border-radius: 18px;
   overflow: hidden;
-  background: rgba(10, 12, 16, 0.72);
-  backdrop-filter: blur(10px);
+  background: rgba(10, 12, 16, 0.82);
 }
 .kpi::before {
   content: "";

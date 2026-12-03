@@ -13,6 +13,8 @@ import logging
 import os
 import re
 import socket
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -83,15 +85,25 @@ def _rules(v: Verdict, url: str) -> None:
 
 # ------------------------------------------------------------- онлайн-часть
 
+DNS_TIMEOUT = 2.5  # системный резолвер на несуществующий домен может думать 8+ секунд
+_DNS_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="dns")
+
+
+@lru_cache(maxsize=512)
+def _resolve(host: str) -> tuple[str, ...]:
+    return tuple(info[4][0] for info in socket.getaddrinfo(host, None))
+
+
 def _is_public_host(host: str) -> bool:
-    """Защита от SSRF: не ходим на localhost и во внутренние сети."""
+    """Защита от SSRF: не ходим на localhost и во внутренние сети. DNS ограничен по времени."""
     try:
-        for info in socket.getaddrinfo(host, None):
-            ip = ipaddress.ip_address(info[4][0])
+        ips = _DNS_POOL.submit(_resolve, host).result(timeout=DNS_TIMEOUT)
+        for addr in ips:
+            ip = ipaddress.ip_address(addr)
             if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
                 return False
         return True
-    except (socket.gaierror, ValueError, UnicodeError):
+    except (socket.gaierror, ValueError, UnicodeError, FutureTimeout):
         return False
 
 
@@ -100,7 +112,7 @@ def _follow(url: str, v: Verdict) -> tuple[str, str | None]:
     chain = [url]
     html = None
     cur = url
-    with httpx.Client(timeout=7.0, headers={"User-Agent": UA}, follow_redirects=False, verify=True) as c:
+    with httpx.Client(timeout=httpx.Timeout(5.0, connect=3.0), headers={"User-Agent": UA}, follow_redirects=False, verify=True) as c:
         for _ in range(6):
             host = parse_url(cur).host
             if not _is_public_host(host):
@@ -165,7 +177,7 @@ def _page_checks(v: Verdict, final_url: str, html: str) -> None:
 
 def _domain_age(v: Verdict, domain: str) -> None:
     try:
-        r = httpx.get(f"https://rdap.org/domain/{domain}", timeout=5.0, follow_redirects=True, headers={"User-Agent": UA})
+        r = httpx.get(f"https://rdap.org/domain/{domain}", timeout=4.0, follow_redirects=True, headers={"User-Agent": UA})
         if r.status_code != 200:
             return
         for ev in r.json().get("events", []):
@@ -239,21 +251,31 @@ def analyze_url(url: str, online: bool = True) -> Verdict:
         v.reasons.insert(0, f"ML-модель оценивает вероятность фишинга в {prob:.0%}")
 
     if online:
-        final, html = _follow(parse_url(url).url, v)
+        # Независимые сетевые запросы идут параллельно: страница, возраст домена, VirusTotal, Safe Browsing.
+        domain = parse_url(url).registered_domain
+        with ThreadPoolExecutor(max_workers=4, thread_name_prefix="url") as pool:
+            follow = pool.submit(_follow, parse_url(url).url, v)
+            age = pool.submit(_domain_age, v, domain) if not trusted else None
+            extra = [pool.submit(_virustotal, v, url), pool.submit(_safe_browsing, v, url)]
+            final, html = follow.result()
+            if age:
+                age.result()
+            for f in extra:
+                f.result()
         if final != parse_url(url).url:
             fp = parse_url(final)
-            if fp.registered_domain != parse_url(url).registered_domain:
+            if fp.registered_domain != domain:
                 v.details["final_url"] = final
                 if not is_trusted(fp):
                     sub = analyze_url(final, online=False)
                     sub.reasons.insert(0, "Конечный адрес после переадресации")
                     v.children.append(sub)
+                # Возраст важен у конечного сайта: у сокращателя ссылок домен старый, у фишинга — нет.
+                if not trusted:
+                    v.details.pop("domain_age_days", None)
+                    _domain_age(v, fp.registered_domain)
         if html:
             _page_checks(v, final, html)
-        if not trusted:
-            _domain_age(v, parse_url(final).registered_domain)
-        _virustotal(v, url)
-        _safe_browsing(v, url)
         # Домен старше 3 лет без явных признаков подделки — приглушаем чисто статистическую ML-оценку.
         strong = [r for r in v.reasons if not r.startswith(("ML-модель", "Нет шифрования", "В адресе слова"))]
         if (v.details.get("domain_age_days") or 0) > 1095 and not strong:

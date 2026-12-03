@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import re
+import threading
 from dataclasses import dataclass, field
 from typing import Any
+
+_ADD_LOCK = threading.Lock()
 
 # Совет «не открывайте / не переходите…» означает, что вердикт не может быть «безопасно».
 _CAUTION_RE = re.compile(r"не\s+(открыва|переход|скачива|ввод|вводи|устанавлива|запуска|нажима)", re.IGNORECASE)
@@ -69,6 +72,10 @@ class Verdict:
             self.score = max(self.score, 0.4)
 
     def add(self, reason: str, risk: float) -> None:
-        """Добавить причину и поднять риск по формуле «вероятностного ИЛИ»."""
-        self.reasons.append(reason)
-        self.score = 1 - (1 - self.score) * (1 - max(0.0, min(1.0, risk)))
+        """Добавить причину и поднять риск по формуле «вероятностного ИЛИ».
+
+        Онлайн-проверки идут параллельно в потоках, поэтому обновление — под общей блокировкой.
+        """
+        with _ADD_LOCK:
+            self.reasons.append(reason)
+            self.score = 1 - (1 - self.score) * (1 - max(0.0, min(1.0, risk)))

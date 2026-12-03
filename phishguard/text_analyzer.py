@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -72,6 +73,28 @@ def analyze_text(text: str, online: bool = True, max_urls: int = 3) -> Verdict:
     if safe_hint and hits <= 1:
         v.score = min(v.score, 0.3)
 
-    for u in extract_urls(text, limit=max_urls):
-        v.children.append(analyze_url(u, online=online))
+    urls = extract_urls(text, limit=max_urls)
+    if len(urls) > 1:  # несколько ссылок проверяем параллельно, порядок сохраняется
+        with ThreadPoolExecutor(max_workers=len(urls), thread_name_prefix="text-url") as pool:
+            v.children.extend(pool.map(lambda u: analyze_url(u, online=online), urls))
+    else:
+        v.children.extend(analyze_url(u, online=online) for u in urls)
     return v
+
+
+def warmup() -> None:
+    """Заранее загрузить обе ML-модели (импорт scikit-learn занимает несколько секунд).
+
+    Вызывается в фоновом потоке при старте бота и API, чтобы первая проверка не ждала загрузку.
+    """
+    try:
+        from .url_analyzer import _model as url_model
+        url_model()
+        _model()
+    except Exception as e:  # модели нет — проверки работают на правилах
+        log.warning("model warmup failed: %s", e)
+
+
+def warmup_in_background() -> None:
+    import threading
+    threading.Thread(target=warmup, name="model-warmup", daemon=True).start()

@@ -558,16 +558,20 @@
         }
         function prepareLetterFlow() {
           if (document.body.dataset.letterFlowReady) return;
-          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          // Анимируем только заголовки: если разбить на буквы весь текст страницы,
+          // получаются тысячи элементов и анимаций, и сайт подлагивает при загрузке.
           const nodes = [];
-          while (walker.nextNode()) {
-            const node = walker.currentNode;
-            if (
-              !node.nodeValue.trim() ||
-              node.parentElement.closest("svg, script, style, textarea, input, select")
-            ) continue;
-            nodes.push(node);
-          }
+          $$("h1, h2, .eyebrow").forEach((root) => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const node = walker.currentNode;
+              if (
+                !node.nodeValue.trim() ||
+                node.parentElement.closest("svg, script, style, textarea, input, select")
+              ) continue;
+              nodes.push(node);
+            }
+          });
           nodes.forEach((node) => {
             const fragment = document.createDocumentFragment();
             let word = null;
@@ -622,6 +626,14 @@
         window.addEventListener("hashchange", () => route(true));
         route(false);
         if (!("IntersectionObserver" in window)) $(".kpis")?.classList.add("no-reveal");
+
+        // Спутник крутится, только пока виден: вне экрана анимация не тратит ресурсы.
+        const satellite = $(".hero-satellite");
+        if (satellite && "IntersectionObserver" in window) {
+          new IntersectionObserver(([e]) =>
+            satellite.classList.toggle("paused", !e.isIntersecting),
+          ).observe(satellite);
+        }
 
         // Меню прячется при прокрутке вниз и возвращается при прокрутке вверх.
         const nav = $(".nav");
