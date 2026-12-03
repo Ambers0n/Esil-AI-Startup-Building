@@ -66,3 +66,43 @@ def test_inline_returns_verdict_card(monkeypatch):
 
 def test_used_update_types():
     assert {"message", "inline_query", "my_chat_member"} <= set(bot.dp.resolve_used_update_types())
+
+
+def _check_msg(replies, checked, **kw):
+    async def reply(t, **_):
+        replies.append(t)
+
+    async def me():
+        return SimpleNamespace(id=1, can_read_all_group_messages=False)
+
+    base = dict(text="/check", reply_to_message=None, quote=None, external_reply=None,
+                chat=SimpleNamespace(id=-100, type=bot.ChatType.SUPERGROUP), reply=reply,
+                bot=SimpleNamespace(me=me))
+    base.update(kw)
+    return SimpleNamespace(**base)
+
+
+def test_check_uses_link_preview_when_reply_is_hidden(monkeypatch):
+    replies, checked = [], []
+
+    async def fake_check_text(message, text):
+        checked.append(text)
+
+    monkeypatch.setattr(bot, "check_text", fake_check_text)
+    url = "https://androidapplications.store/games/15839-dota-2-mobile.html"
+    ext = SimpleNamespace(link_preview_options=SimpleNamespace(url=url))
+    asyncio.run(bot.cmd_check(_check_msg(replies, checked, external_reply=ext)))
+    assert checked == [url] and replies == []
+
+
+def test_check_explains_privacy_mode(monkeypatch):
+    replies = []
+    asyncio.run(bot.cmd_check(_check_msg(replies, [])))
+    assert "администратором" in replies[0]
+
+
+def test_check_ignores_own_message():
+    replies = []
+    own = SimpleNamespace(from_user=SimpleNamespace(id=1), text="Ответьте командой /check")
+    asyncio.run(bot.cmd_check(_check_msg(replies, [], reply_to_message=own)))
+    assert "моё сообщение" in replies[0]

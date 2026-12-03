@@ -20,7 +20,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatAction, ChatMemberStatus, ChatType, ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
-from aiogram.filters import JOIN_TRANSITION, ChatMemberUpdatedFilter, Command, CommandStart
+from aiogram.filters import JOIN_TRANSITION, PROMOTED_TRANSITION, ChatMemberUpdatedFilter, Command, CommandStart
 from aiogram.types import (
     BotCommand,
     BotCommandScopeAllGroupChats,
@@ -240,12 +240,40 @@ async def cmd_check(message: Message) -> None:
     if arg:
         await check_text(message, arg)
         return
+    me = await message.bot.me()
     target = message.reply_to_message
-    if target is None:
-        await message.reply("Ответьте командой /check на сообщение, которое нужно проверить, "
-                            "или напишите <code>/check ссылка или текст</code>.")
+    if target is not None and target.from_user and target.from_user.id == me.id:
+        await message.reply("Это моё сообщение. Ответьте /check на сообщение с подозрительной ссылкой, "
+                            "текстом или файлом.")
         return
-    await check_message(target.as_(message.bot))
+    if target is not None and _has_content(target):
+        await check_message(target.as_(message.bot))
+        return
+    # Сообщение, на которое ответили, может не прийти целиком (режим приватности, ответ с цитатой,
+    # ответ из другого чата). Берём то, что Telegram всё-таки передал: цитату и ссылку из превью.
+    parts = []
+    if message.quote and message.quote.text:
+        parts.append(message.quote.text)
+    ext = message.external_reply
+    if ext and ext.link_preview_options and ext.link_preview_options.url:
+        parts.append(ext.link_preview_options.url)
+    if target is not None and target.link_preview_options and target.link_preview_options.url:
+        parts.append(target.link_preview_options.url)
+    if parts:
+        await check_text(message, "\n".join(dict.fromkeys(parts)))
+        return
+    hint = ""
+    if message.chat.type in GROUP_TYPES and not me.can_read_all_group_messages:
+        hint = ("\n\n⚙️ Сейчас Telegram не показывает мне сообщения участников, поэтому я не вижу, на что вы "
+                "ответили, и не могу проверять чат автоматически. Назначьте меня администратором группы "
+                "(достаточно права «Удаление сообщений») — и всё заработает.")
+    await message.reply("Не вижу сообщение, которое нужно проверить. Ответьте командой /check на сообщение "
+                        "со ссылкой или файлом, или напишите <code>/check ссылка или текст</code>." + hint)
+
+
+def _has_content(m: Message) -> bool:
+    return bool(m.text or m.caption or m.photo or m.video or m.video_note or m.animation
+                or m.document or m.voice or m.audio)
 
 
 async def _is_admin(message: Message) -> bool:
@@ -285,6 +313,16 @@ async def on_added_to_chat(event: ChatMemberUpdated) -> None:
         note = ("\n\n⚙️ Сейчас я вижу только команды. Чтобы проверять все сообщения автоматически, "
                 "назначьте меня администратором (достаточно права «Удаление сообщений»).")
     await event.bot.send_message(event.chat.id, GROUP_HELLO + note)
+
+
+@dp.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=PROMOTED_TRANSITION))
+async def on_promoted(event: ChatMemberUpdated) -> None:
+    if event.chat.type not in GROUP_TYPES:
+        return
+    await event.bot.send_message(
+        event.chat.id,
+        "✅ Теперь я администратор и вижу все сообщения: ссылки, файлы и QR-коды проверяю автоматически "
+        "и предупреждаю, только если нашёл угрозу. Режим защиты — /mode.")
 
 
 async def _group_scan(message: Message) -> tuple[Verdict, str] | None:
