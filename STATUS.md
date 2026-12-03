@@ -105,8 +105,7 @@
 - На Vercel заданы `BOT_TOKEN` и `GROQ_API_KEY` (тип Secret), ИИ-агент включён.
 - Webhook Telegram указывает на `/api/webhook`, локальный polling остановлен.
 - Вернуться к локальному боту: `.venv/Scripts/python.exe scripts/set_webhook.py --delete`, затем `python bot.py`.
-- Повторный деплой: `& 'D:\AI	ools
-pm-globalercel.cmd' deploy --prod` (из PowerShell, не двойным кликом).
+- Повторный деплой из PowerShell (не двойным кликом): `& 'D:\AI\tools\npm-global\vercel.cmd' deploy --prod`.
 - [ ] В @BotFather: `/setinline` (inline-режим) и `/setprivacy` → Disable (видеть все сообщения в группах без прав админа).
 
 ### 3. Для защиты на хакатоне
