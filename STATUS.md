@@ -4,7 +4,7 @@
 Команда: Aset и Nura. Бот: [@Anti_Stillerbot](https://t.me/Anti_Stillerbot).
 Репозиторий: https://github.com/Ambers0n/Esil-AI-Startup-Building (ветка `main`).
 
-Обновлено: 3 декабря 2026.
+Обновлено: 3 декабря 2026 (после деплоя на Vercel).
 
 ---
 
@@ -100,22 +100,14 @@
 - [ ] Посмотреть в браузере на ширине 1440 и 390 через `scripts/dev_server.py`, затем прогнать `pytest`.
 - [ ] Закоммитить и запушить. Вместе с сайтом закоммитить правку `START_TEXT` в `bot.py` (переименование в Anti_Stiller). Папку `bs-mint-noir-saas-site/` не коммитить: добавить её в `.gitignore`.
 
-### 2. Деплой на Vercel (делает владелец аккаунта сам)
-Превью-деплой уже собран и проверен: сайт, style.css и `/api/check` работают (`vercel.json`: `"framework": null`).
-Осталось добавить ключи и выкатить в production:
-```powershell
-D:\AI\tools\npm-global\vercel.cmd env add BOT_TOKEN production
-```
-```powershell
-D:\AI\tools\npm-global\vercel.cmd env add GROQ_API_KEY production
-```
-```powershell
-D:\AI\tools\npm-global\vercel.cmd deploy --prod
-```
-После деплоя:
-- поставить webhook: `.venv/Scripts/python.exe scripts/set_webhook.py set https://<домен>.vercel.app`;
-- остановить локальный polling, иначе бот будет конфликтовать с webhook.
-- в @BotFather: `/setinline` (inline-режим) и при желании `/setprivacy` → Disable (видеть все сообщения в группах без прав админа).
+### 2. Деплой на Vercel — СДЕЛАНО
+- Production: https://anti-stiller-bot.vercel.app (сайт, `/api/check`, `/api/ask`, `/api/webhook`).
+- На Vercel заданы `BOT_TOKEN` и `GROQ_API_KEY` (тип Secret), ИИ-агент включён.
+- Webhook Telegram указывает на `/api/webhook`, локальный polling остановлен.
+- Вернуться к локальному боту: `.venv/Scripts/python.exe scripts/set_webhook.py --delete`, затем `python bot.py`.
+- Повторный деплой: `& 'D:\AI	ools
+pm-globalercel.cmd' deploy --prod` (из PowerShell, не двойным кликом).
+- [ ] В @BotFather: `/setinline` (inline-режим) и `/setprivacy` → Disable (видеть все сообщения в группах без прав админа).
 
 ### 3. Для защиты на хакатоне
 - [ ] Презентация (по ТЗ, пока откладывали).
