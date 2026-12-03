@@ -151,12 +151,24 @@ def _page_checks(v: Verdict, final_url: str, html: str) -> None:
     p = parse_url(final_url)
     low = html.lower()
     has_pwd = bool(re.search(r"<input[^>]+type=[\"']?password", low))
-    card = bool(re.search(r"(cvv|cvc|card.?number|номер карты|срок действия|expir)", low))
-    code = bool(re.search(r"(sms|смс).{0,40}(код|code)|one.?time.?(code|password)", low))
+    has_input = "<input" in low
+    # Текст, который видит человек: без скриптов, стилей и тегов. Иначе правила срабатывают на код
+    # (например, «insta» в beforeinstallprompt или слово «SMS» в строке внутри JavaScript).
+    visible = re.sub(r"<(script|style|noscript|template)[^>]*>.*?</\1>", " ", low, flags=re.DOTALL)
+    visible = html_lib.unescape(re.sub(r"<[^>]+>", " ", visible))
+    visible = re.sub(r"\s+", " ", visible)[:30000]
+    card = has_input and bool(re.search(r"\b(cvv|cvc|cvv2|card number|номер карты|срок действия карты)\b", visible))
+    code = has_input and bool(re.search(r"(sms|смс)[^.!?]{0,40}(код|code)|(код|code)[^.!?]{0,40}(sms|смс)|one.?time (code|password)", visible))
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
     title_text = html_lib.unescape(re.sub(r"\s+", " ", title.group(1))).strip()[:120] if title else ""
     v.details["page_title"] = title_text
-    mentioned = [b for b, keys in BRANDS.items() if any(len(k) > 3 and k in (title_text.lower() + low[:20000]) for k in keys)]
+    # За кого страница себя выдаёт — смотрим только на её «вывеску»: заголовок, og-метки и <h1>,
+    # и только целыми словами. Ссылки на соцсети в подвале подделкой не считаются.
+    meta = " ".join(re.findall(r"<meta[^>]+(?:og:site_name|og:title|application-name)[^>]+content=[\"']([^\"']+)", low))
+    h1 = " ".join(re.sub(r"<[^>]+>", " ", m) for m in re.findall(r"<h1[^>]*>(.*?)</h1>", low, re.DOTALL)[:2])
+    sign = html_lib.unescape(f"{title_text.lower()} {meta} {h1}")
+    mentioned = [b for b, keys in BRANDS.items()
+                 if any(len(k) > 3 and re.search(rf"(?<![a-zа-я0-9]){re.escape(k)}(?![a-zа-я0-9])", sign) for k in keys)]
     trusted = is_trusted(p)
     if has_pwd and not trusted:
         v.add("Страница просит ввести пароль на непроверенном сайте", 0.45)

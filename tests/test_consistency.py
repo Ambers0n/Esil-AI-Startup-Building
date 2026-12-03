@@ -51,3 +51,25 @@ def test_file_host_explanation_names_service():
     assert v.details["file_host"] == "Quick Share (Samsung)"
     assert any("официальная" in r for r in v.reasons)
     assert "пришлите его мне на проверку" in format_verdict(v)
+
+
+def test_page_brand_only_from_page_sign_not_scripts_or_links():
+    from phishguard.url_analyzer import _page_checks
+    html = ('<html><head><title>Dota 2 Mobile — скачать</title><script>'
+            'addEventListener("beforeinstallprompt",e=>{}); var t="доступ к sms и отправляет коды";</script></head>'
+            '<body><h1>Dota 2 Mobile</h1><form><input type="password"></form>'
+            '<a href="https://instagram.com/x">Instagram</a></body></html>')
+    v = Verdict(kind="url", target="x")
+    _page_checks(v, "https://games.example.store/", html)
+    assert not any("выдаёт себя" in r for r in v.reasons)
+    assert not any("SMS" in r for r in v.reasons)
+
+
+def test_page_fake_bank_still_detected():
+    from phishguard.url_analyzer import _page_checks
+    html = ('<html><head><title>Kaspi.kz — вход</title></head><body><h1>Kaspi Банк</h1>'
+            '<form><input type="password"><p>Введите код из SMS</p><input name="c"><p>CVV</p></form></body></html>')
+    v = Verdict(kind="url", target="x")
+    _page_checks(v, "https://kaspi-login.top/", html)
+    assert any("kaspi.kz" in r for r in v.reasons)
+    assert any("SMS" in r for r in v.reasons)
